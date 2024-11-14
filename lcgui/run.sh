@@ -1,6 +1,8 @@
+trap 'kill $BGPID; exit' INT
 cd ../player
-make
+make -B LOCAL=1
 cd ../lcgui/packages/server
 npm run dev &
+BGPID=$!
 cd ../client
 npm run dev

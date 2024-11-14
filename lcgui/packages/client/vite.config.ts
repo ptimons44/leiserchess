@@ -7,6 +7,7 @@ import { nodePolyfills } from 'vite-plugin-node-polyfills';
 export default defineConfig({
 	plugins: [react(), tsconfigPaths(), nodePolyfills()],
 	server: {
+		host: true,
 		watch: {
 			usePolling: true,
 		},
