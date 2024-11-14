@@ -39,12 +39,12 @@ body {
   color: #444;
 }
 
-.title:hover > .leiser {
+.title:hover>.leiser {
   color: #FF8000;
   cursor: pointer;
 }
 
-.title:hover > .chess {
+.title:hover>.chess {
   color: #CC66FF;
   cursor: pointer;
 }
@@ -74,7 +74,12 @@ body {
   position: relative;
 }
 
-.board, .pieces, .annotations, .annotationContainer, .highlights, .laser { 
+.board,
+.pieces,
+.annotations,
+.annotationContainer,
+.highlights,
+.laser {
   position: absolute;
   top: 0px;
   left: 0px;
@@ -94,14 +99,22 @@ body {
   left: 0;
 }
 
-.board, .pieces, .annotations, .laser, .boardFileLabels, .boardRankLabels {
+.board,
+.pieces,
+.annotations,
+.laser,
+.boardFileLabels,
+.boardRankLabels {
   pointer-events: none;
   -moz-user-select: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.lastMove, .dotted, .dottedBorder, .current {
+.lastMove,
+.dotted,
+.dottedBorder,
+.current {
   position: absolute;
 }
 
@@ -110,28 +123,27 @@ body {
 }
 
 .current {
-  background-color: rgba(40 ,180, 60, 0.5);
+  background-color: rgba(40, 180, 60, 0.5);
 }
 
 .dottedBorder {
-  background-image: radial-gradient(
-    transparent 79%,
-    rgba(40, 180, 60, 0.40) 80%
-  );
+  background-image: radial-gradient(transparent 79%,
+      rgba(40, 180, 60, 0.40) 80%);
 }
 
-.dotted{
+.dotted {
   background-image: radial-gradient(rgba(40, 180, 60, 0.40) 19%, transparent 20%);
 }
 
-.dotted:hover, .dottedBorder:hover {
+.dotted:hover,
+.dottedBorder:hover {
   background-image: none;
   background-color: rgba(40, 180, 60, 0.5);
 }
 
 .annotations {
   opacity: 0.5;
-  stroke: rgb(40 ,180, 60);
+  stroke: rgb(40, 180, 60);
   z-index: 10;
 }
 
@@ -140,12 +152,14 @@ body {
   stroke: none;
 }
 
-.pieces, .draggableCornerContainer, .boardFlipContainer {
+.pieces,
+.draggableCornerContainer,
+.boardFlipContainer {
   overflow: visible;
 }
 
 .boardContainer:hover {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 .boardFileLabels {
@@ -180,7 +194,8 @@ body {
   margin: 2rem;
 }
 
-.palettePointer, .paletteTrash {
+.palettePointer,
+.paletteTrash {
   padding: 10%;
 }
 
@@ -212,7 +227,7 @@ body {
 }
 
 .paletteIcon {
-  background-color:darkgray;
+  background-color: darkgray;
   width: 3.5rem;
   height: 3.5rem;
   margin: 0.05rem;
@@ -235,13 +250,15 @@ body {
   margin: 2rem;
 }
 
-.skittlesOutput, .pgn {
+.skittlesOutput,
+.pgn {
   display: inline-flex;
   align-items: center;
   margin: 1rem;
 }
 
-.skittlesOutput span, .pgn span {
+.skittlesOutput span,
+.pgn span {
   padding: 0 0.5rem;
 }
 
@@ -258,7 +275,8 @@ body {
   background-color: rgb(40, 180, 60);
 }
 
-.fenInput.error, .pgnInput.error {
+.fenInput.error,
+.pgnInput.error {
   outline: red solid 0.05rem;
 }
 
@@ -274,19 +292,23 @@ body {
 .rotationInset {
   fill-opacity: 0.5;
 }
+
 .rotationChoice:hover .rotationInset {
   fill-opacity: 0.75;
 }
+
 .selectedChoice {
   fill-opacity: 0;
   fill: lightgray;
 }
+
 .invalidChoice {
   fill-opacity: 0;
   fill: gray;
 }
 
-.moveEntry.mainLine, .moveEntry.placeholder {
+.moveEntry.mainLine,
+.moveEntry.placeholder {
   font-size: 1em;
   width: 9em;
   padding: 0.2em 0.5em;
@@ -315,7 +337,8 @@ body {
   cursor: default;
 }
 
-.moveEntry.mainLine:hover, .moveEntry.variation:hover {
+.moveEntry.mainLine:hover,
+.moveEntry.variation:hover {
   background-color: rgb(40, 180, 60);
   color: white;
   cursor: pointer;
@@ -325,13 +348,13 @@ body {
   display: flex;
   flex-direction: column;
   flex: 1 0 0;
-  overflow:scroll;
+  overflow: auto;
   width: 23.5em;
 }
 
 .mainLineTurn {
   background: whitesmoke;
-  color:gray;
+  color: gray;
   width: 3em;
   display: inline-flex;
   justify-content: center;
@@ -372,9 +395,10 @@ body {
 }
 
 .beforeVariationListing {
-  display:flex;
+  display: flex;
   flex-direction: row;
 }
+
 .beforeVariationListing:before {
   display: inline-block;
   content: "";
@@ -392,7 +416,7 @@ body {
   align-items: baseline;
 }
 
-.variationSubtree:last-child > .beforeVariationListing:before {
+.variationSubtree:last-child>.beforeVariationListing:before {
   border-left: 0.2em solid gainsboro;
 }
 
@@ -409,7 +433,13 @@ body {
   transition: 250ms;
 }
 
-.draggableCorner, .boardFlipContainer {
+.boardPiece {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.draggableCorner,
+.boardFlipContainer {
   fill: transparent;
 }
 
@@ -417,31 +447,34 @@ body {
   cursor: nwse-resize;
   fill: rgba(40, 180, 60, 0.25);
 }
+
 .boardFlipper:hover {
   cursor: pointer;
   fill: rgba(180, 60, 40, 0.25);
 }
+
 .analysisBody {
-  display:flex;
-  flex-direction:row;
+  display: flex;
+  flex-direction: row;
 }
 
 .analysisSwitch {
- user-select: none;
- cursor: pointer;
- opacity: 0.9;
- width: 3rem;
- height: 3rem;
- display: inline-flex;
- justify-content: center;
- align-items: center;
+  user-select: none;
+  cursor: pointer;
+  opacity: 0.9;
+  width: 3rem;
+  height: 3rem;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
 }
+
 .analysisSwitch.off {
   background-color: gainsboro;
 }
 
 .analysisSwitch.on {
-  background-color: rgb(40 ,180, 60);
+  background-color: rgb(40, 180, 60);
   font: white;
 }
 
@@ -454,7 +487,7 @@ body {
   width: 8rem;
   height: 3rem;
   justify-content: center;
-  align-items : center;
+  align-items: center;
   font-size: 2rem;
   font-weight: bold;
 }
@@ -464,27 +497,32 @@ body {
   color: gray;
   padding: 0 0.2em;
 }
+
 .depthInput {
   width: 13em;
 }
+
 .analysisControls {
   display: flex;
   flex-direction: row;
-  align-items:center;
+  align-items: center;
   border: 0.1em gainsboro solid;
 }
-.analysisSidebar{
+
+.analysisSidebar {
   display: flex;
   flex-direction: column;
 }
+
 .principalVariation {
   width: 23.5em;
   border: 0.1em gainsboro solid;
 }
-.depthControl { 
+
+.depthControl {
   display: flex;
   flex-direction: column;
-  align-items:center;
+  align-items: center;
   padding: 0 0.5em;
 }
 
@@ -513,72 +551,89 @@ body {
   justify-content: center;
   align-items: center;
 }
+
 .colorSelectorLabel {
   padding: 0.5rem;
 }
 
-.pickWhite, .pickBlack {
+.pickWhite,
+.pickBlack {
   background-color: #AAA;
   color: black;
   cursor: pointer;
   padding: 0.5rem;
 }
-.pickWhite:hover, .pickBlack:hover {
+
+.pickWhite:hover,
+.pickBlack:hover {
   background-color: #CCC;
   color: black;
 }
+
 .pickWhite.selected {
   background-color: #FF8000;
   color: white;
 }
-.pickWhite.selected:hover{
+
+.pickWhite.selected:hover {
   background-color: #FFCC99;
 }
+
 .pickBlack.selected {
-background-color: #CC66FF;
-color: white;
+  background-color: #CC66FF;
+  color: white;
 }
-.pickBlack.selected:hover{
+
+.pickBlack.selected:hover {
   background-color: #EECCFF;
 }
+
 .controlSelectors span {
   font-size: 1.5em;
   padding: 0.5em;
   background-color: #AAA;
   cursor: pointer;
 }
+
 .controlSelectors span:hover {
   background-color: #CCC;
 }
+
 .controlSelectors span.selected {
-  background-color:rgb(40 ,180, 60);
+  background-color: rgb(40, 180, 60);
   color: white;
 }
+
 .controlSelectors span.selected:hover {
-  background-color: rgb(90 ,220, 110);
+  background-color: rgb(90, 220, 110);
 }
+
 .controlSelectors {
   padding: 0.5rem;
   display: flex;
 }
 
-.timeLimit, .depthLimit {
+.timeLimit,
+.depthLimit {
   display: flex;
   flex-direction: column;
 }
 
-.timeLimit.hidden, .depthLimit.hidden {
+.timeLimit.hidden,
+.depthLimit.hidden {
   display: none;
 }
 
-.timeLimitRow, .depthLimitRow {
+.timeLimitRow,
+.depthLimitRow {
   display: flex;
   flex-direction: row;
   align-items: center;
   padding: 0.5rem;
 }
 
-.formLabel, .colorLabel {
+.formLabel,
+.colorLabel {
   font-size: 1.5rem;
   padding: 0.3rem;
 }
@@ -591,17 +646,20 @@ color: white;
   font-size: 1.5rem;
   width: 3rem;
 }
+
 .playButton {
   font-size: 2rem;
-  background-color:rgb(40 ,180, 60);
+  background-color: rgb(40, 180, 60);
   border: none;
   padding: 0.5rem;
   color: white;
   cursor: pointer;
 }
+
 .playButton:hover {
-  background-color: rgb(90 ,220, 110);
+  background-color: rgb(90, 220, 110);
 }
+
 .controlInput.error {
   border: 1px red solid;
 }
@@ -650,6 +708,7 @@ color: white;
   background-color: #CC66FF;
   color: white;
 }
+
 .gameResult.wwin {
   background-color: #FF8000;
   color: white;

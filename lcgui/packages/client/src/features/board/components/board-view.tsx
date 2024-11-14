@@ -30,7 +30,6 @@ type Properties = {
 	}>;
 	readonly rotationTile?: { position: FileRank; validRotations: Rotation[] };
 	readonly hoverOnRotation?: (rotation?: Rotation) => void;
-	readonly selectRotation?: (rotation: Rotation) => void;
 	readonly laser?: {
 		color: Color;
 		steps: Direction[];
@@ -64,7 +63,6 @@ export default function BoardView({
 	highlightedSquares,
 	rotationTile,
 	hoverOnRotation,
-	selectRotation,
 	laser,
 	setPerspective,
 }: Properties) {
@@ -268,7 +266,6 @@ export default function BoardView({
 									boardPerspective={boardPerspective}
 									validRotations={validRotations}
 									hoverOnRotation={hoverOnRotation}
-									selectRotation={selectRotation}
 									x={x * squareSize}
 									y={y * squareSize}
 									squareSize={squareSize}

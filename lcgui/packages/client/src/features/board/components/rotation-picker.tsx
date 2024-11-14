@@ -1,6 +1,6 @@
-import { strict as assert } from 'node:assert';
 import { match, P } from 'ts-pattern';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import RotationChoice from './rotation-choice';
 import { type Color, type Piece } from '@/types/board';
 import { type Rotation } from '@/types/move';
 
@@ -9,7 +9,6 @@ type Properties = {
 	boardPerspective: Color;
 	validRotations: Rotation[];
 	hoverOnRotation?: (rotation?: Rotation) => void;
-	selectRotation?: (rotation: Rotation) => void;
 	x: number;
 	y: number;
 	squareSize: number;
@@ -20,7 +19,6 @@ export default function RotationPicker({
 	boardPerspective,
 	validRotations,
 	hoverOnRotation,
-	selectRotation,
 	x,
 	y,
 	squareSize,
@@ -28,63 +26,18 @@ export default function RotationPicker({
 	const [hoveredRotation, setHoveredRotation] = useState<Rotation | undefined>(undefined);
 	// For hover to work properly, view box must be large
 	const viewScale = 600;
-	const getRotation = (rotationAngle: number): Rotation =>
-		match<number, Rotation>((rotationAngle + 360) % 360)
-			.with(0, () => 'nullMove')
-			.with(90, () => 'R')
-			.with(180, () => 'U')
-			.with(270, () => 'L')
-			.otherwise(() => {
-				assert(false);
-			});
 	const insetArrowScale = 0.9;
 	const boardPerspectiveOffset = match(boardPerspective)
 		.with('black', () => 180)
 		.with('white', () => 0)
 		.exhaustive();
-	const makeRotationChoice = (currentAngle: number, newAngle: number) => {
-		const rotation = getRotation(newAngle - currentAngle);
-		let rotationClass;
-		let onMouseUp;
-		let onMouseEnter;
-		let onMouseLeave;
-		if (rotation === undefined) {
-			rotationClass = 'selectedChoice';
-		} else if (validRotations.includes(rotation)) {
-			rotationClass = 'rotationChoice';
-			onMouseUp = () => {
-				if (selectRotation !== undefined) {
-					selectRotation(rotation);
-				}
-			};
-
-			onMouseEnter = () => {
-				setHoveredRotation(rotation);
-				if (hoverOnRotation !== undefined) hoverOnRotation(rotation);
-			};
-
-			onMouseLeave = () => {
-				if (hoveredRotation === rotation) {
-					setHoveredRotation(undefined);
-					if (hoverOnRotation !== undefined) hoverOnRotation(undefined);
-				}
-			};
-		} else {
-			rotationClass = 'invalidChoice';
-		}
-
-		return (
-			<use
-				key={newAngle}
-				href="#rotationChoice"
-				className={rotationClass}
-				transform={`rotate(${newAngle} ${viewScale / 2} ${viewScale / 2})`}
-				onMouseUp={onMouseUp}
-				onMouseEnter={onMouseEnter}
-				onMouseLeave={onMouseLeave}
-			/>
-		);
-	};
+	const setHover = useCallback(
+		(rotation?: Rotation) => {
+			setHoveredRotation(rotation);
+			if (hoverOnRotation) hoverOnRotation(rotation);
+		},
+		[hoverOnRotation]
+	);
 
 	return match(piece)
 		.with({ kind: 'monarch', laserDirection: P.select() }, (laserDirection) => {
@@ -115,7 +68,17 @@ export default function RotationPicker({
 								/>
 							</g>
 						</defs>
-						{[0, 90, 180, 270].map((angle) => makeRotationChoice(currentAngle, angle))}
+						{[0, 90, 180, 270].map((newAngle) => (
+							<RotationChoice
+								key={newAngle}
+								currentAngle={currentAngle}
+								newAngle={newAngle}
+								validRotations={validRotations}
+								viewScale={viewScale}
+								hoveredRotation={hoveredRotation}
+								setHover={setHover}
+							/>
+						))}
 					</svg>
 				</div>
 			);
@@ -151,7 +114,17 @@ export default function RotationPicker({
 								/>
 							</g>
 						</defs>
-						{[0, 90, 180, 270].map((angle) => makeRotationChoice(currentAngle, angle))}
+						{[0, 90, 180, 270].map((newAngle) => (
+							<RotationChoice
+								key={newAngle}
+								currentAngle={currentAngle}
+								newAngle={newAngle}
+								validRotations={validRotations}
+								viewScale={viewScale}
+								hoveredRotation={hoveredRotation}
+								setHover={setHover}
+							/>
+						))}
 					</svg>
 				</div>
 			);

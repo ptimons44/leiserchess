@@ -59,7 +59,7 @@ export default function PieceView({
 			height={size}
 			x={x}
 			y={y}
-			transform={`rotate(${rotation}, ${x + size / 2}, ${y + size / 2})`}
+			transform={`rotate(${rotation})`}
 			opacity={opacity}
 		/>
 	);

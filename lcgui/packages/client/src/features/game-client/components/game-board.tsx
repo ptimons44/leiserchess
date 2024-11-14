@@ -77,9 +77,8 @@ export default function GameBoard({
 	const mouseDownOnTile = useCallback(
 		(event: MouseEvent, file: number, rank: number) => {
 			if (event.button === 0) {
-				const tryToSelect = () => {
+				if (selectedPiece?.hoveredMove === undefined) {
 					const square = board.getSquare(file, rank);
-					// Piece must be moveable in the current turn to be draggable or the board must be a skittles board
 					if (
 						square.kind !== 'empty' &&
 						square.color === board.playerToMove &&
@@ -95,42 +94,32 @@ export default function GameBoard({
 					} else {
 						setSelectedPiece(undefined);
 					}
-				};
-
-				if (selectedPiece === undefined) {
-					tryToSelect();
-				} else if (!selectedPiece.isDragged && selectedPiece.hoveredMove?.move.kind !== 'rotate') {
-					const selectedMove = getValidMove({
-						kind: 'push',
-						from: selectedPiece.fileRank,
-						to: [file, rank],
-					});
-					if (selectedMove === undefined) {
-						tryToSelect();
-					} else if (selectMove !== undefined) {
-						selectMove(selectedMove);
-						setSelectedPiece(undefined);
-					}
-				}
-			}
-		},
-		[board, selectedPiece, startDrag, getValidMove, selectMove, playableColors]
-	);
-	const mouseUpOnTile = useCallback(
-		(event: MouseEvent, file: number, rank: number) => {
-			if (event.button === 0 && selectedPiece?.isDragged) {
-				const selectedMove = getValidMove({
-					kind: 'push',
-					from: selectedPiece.fileRank,
-					to: [file, rank],
-				});
-				if (selectedMove !== undefined && selectMove !== undefined) {
-					selectMove(selectedMove);
+				} else if (
+					!selectedPiece.isDragged &&
+					selectedPiece.hoveredMove !== undefined &&
+					selectMove !== undefined
+				) {
+					selectMove(selectedPiece.hoveredMove);
 					setSelectedPiece(undefined);
 				}
 			}
 		},
-		[selectedPiece, getValidMove, selectMove]
+		[board, selectedPiece, startDrag, selectMove, playableColors]
+	);
+	const mouseUpOnTile = useCallback(
+		(event: MouseEvent) => {
+			if (
+				event.button === 0 &&
+				selectedPiece !== undefined &&
+				selectedPiece.isDragged &&
+				selectedPiece.hoveredMove !== undefined &&
+				selectMove !== undefined
+			) {
+				selectMove(selectedPiece.hoveredMove);
+				setSelectedPiece(undefined);
+			}
+		},
+		[selectedPiece, selectMove]
 	);
 	const mouseMoveOnTile = useCallback(
 		(_: MouseEvent, file: number, rank: number) => {
@@ -170,23 +159,6 @@ export default function GameBoard({
 			});
 		},
 		[getValidMove, setSelectedPiece]
-	);
-
-	const selectRotation = useCallback(
-		(rotation: Rotation) => {
-			if (selectedPiece !== undefined && !selectedPiece.isDragged) {
-				const selectedMove = getValidMove({
-					kind: 'rotate',
-					from: selectedPiece.fileRank,
-					rotation,
-				});
-				if (selectedMove !== undefined && selectMove !== undefined) {
-					setSelectedPiece(undefined);
-					selectMove(selectedMove);
-				}
-			}
-		},
-		[getValidMove, selectedPiece, selectMove]
 	);
 
 	const dottedSquares =
@@ -265,7 +237,7 @@ export default function GameBoard({
 						: [{ square: lastMove.move.from, highlighting: 'lastMove' as const }]),
 			]}
 			rotationTile={
-				selectedPiece !== undefined && validMoves !== undefined
+				selectedPiece !== undefined && validMoves !== undefined && !selectedPiece.isDragged
 					? {
 							position: selectedPiece.fileRank,
 							validRotations: validMoves.flatMap((validMove) =>
@@ -278,7 +250,6 @@ export default function GameBoard({
 					: undefined
 			}
 			hoverOnRotation={hoverOnRotation}
-			selectRotation={selectRotation}
 			laser={
 				selectedPiece?.hoveredMove === undefined
 					? lastMove === undefined

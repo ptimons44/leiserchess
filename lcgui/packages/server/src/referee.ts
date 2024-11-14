@@ -2,15 +2,18 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
 import readline from 'node:readline';
 import { moveInfo, type MoveInfo } from '@lcgui/shared';
+import { Deferred } from './deferred';
 
 const binaryPath = './resources/referee';
 
 export class RefereeBinary {
 	private lc: ChildProcessWithoutNullStreams;
 	private lcOutReader: readline.Interface;
+	private lcKilled: Deferred<undefined>;
 	public constructor() {
 		this.lc = spawn(binaryPath);
 		this.lcOutReader = readline.createInterface(this.lc.stdout);
+		this.lcKilled = new Deferred<undefined>();
 	}
 
 	public writeLine(line: string): void {
@@ -75,6 +78,8 @@ export class RefereeBinary {
 	public restartBinary(): void {
 		const killSucceeded = this.lc.kill('SIGKILL');
 		if (killSucceeded) {
+			this.lcKilled.resolve(undefined);
+			this.lcKilled = new Deferred<undefined>();
 			this.lc = spawn(binaryPath);
 			this.lcOutReader = readline.createInterface(this.lc.stdout);
 		} else {
@@ -82,9 +87,15 @@ export class RefereeBinary {
 		}
 	}
 
-	private async *readLines(): AsyncGenerator<string, never, void> {
+	private async *readLines(): AsyncGenerator<string, void, void> {
+		const killed = this.lcKilled.promise;
 		while (true) {
-			yield await this.readOutputLine();
+			const output = await Promise.any([killed, this.readOutputLine()]);
+			if (output === undefined) {
+				break;
+			} else {
+				yield output;
+			}
 		}
 	}
 }
