@@ -100,6 +100,10 @@ void tt_clear_hashtable() {
 
 void tt_hashtable_put(uint64_t key, int depth, score_t score, int bound_type,
                       move_t move) {
+  #ifdef NO_TT
+    return;
+  #endif
+
   tbassert(abs(score) != INF, "Score was infinite.\n");
 
   uint64_t set_index = key & hashtable.mask;
@@ -149,9 +153,9 @@ void tt_hashtable_put(uint64_t key, int depth, score_t score, int bound_type,
 }
 
 ttRec_t* tt_hashtable_get(uint64_t key) {
-  if (!USE_TT) {
-    return NULL;  // done if we are not using the transposition table
-  }
+  #ifdef NO_TT
+    return NULL;
+  #endif
 
   uint64_t set_index = key & hashtable.mask;
   ttRec_t* rec = hashtable.tt_set[set_index].records;
@@ -197,6 +201,11 @@ score_t tt_adjust_score_for_hashtable(score_t score, int ply_in_search) {
 
 // Whether we can use this record or not
 bool tt_is_usable(const ttRec_t* tt, int depth, score_t beta) {
+  // if the NO_TT flag is set, return false
+  #ifdef NO_TT
+    return false;
+  #endif
+
   // can't use this record if we are searching at depth higher than the
   // depth of this record.
   if (tt->quality < depth) {
