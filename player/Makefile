@@ -9,8 +9,9 @@ CC := clang-6106
 # CC := clang
 
 TARGET := leiserchess
+LDFLAGS_TOOL := -flto
 
-SRC := leiserchess.c util.c tt.c fen.c move_gen.c search.c eval.c end_game.c board.c coords.c zob.c
+SRC := leiserchess.c util.c tt.c fen.c move_gen.c search.c eval.c end_game.c board.c coords.c zob.c func-analysis.c null-tool.c
 OBJ := $(SRC:.c=.o)
 DEP := $(OBJ:%.o=%.d)
 
@@ -19,8 +20,15 @@ LOCAL := 0
 DEBUG := 0
 FLTO := 0
 VERBOSE := 0
+CSI := 0
+FUNCANALYSIS := 0
 
-COMMONFLAGS := -Wall -Werror -Wextra
+ifeq ($(FUNCANALYSIS),1)
+	COMMONFLAGS := -Wall -Wextra
+else
+	COMMONFLAGS := -Wall -Werror -Wextra
+endif
+
 CFLAGS := $(COMMONFLAGS) -std=gnu99 -g
 LDFLAGS := $(COMMONFLAGS) -fuse-ld=lld -static -pthread -lm -ldl
 
@@ -74,12 +82,34 @@ print_local_warning:
 	@printf "\033[01;33mUnless you have a good reason, unset the LOCAL flag or use LOCAL=0 before getting performance numbers on AWS.\033[00m\n"
 endif
 
+TOOL :=
+ifeq ($(FUNCANALYSIS),1)
+	TOOL += func-analysis.o
+endif
+
+LLVM_LINK := /opt/6106/opencilk/bin/llvm-link
+
+null-tool.o: null-tool.c Makefile
+	$(CC) -o null-tool.o $(LDFLAGS_TOOL) -c null-tool.c $(CFLAGS)
+
+func-analysis-tool.o : null-tool.o func-analysis.c
+	$(CC) -o func-analysis-tool.o $(LDFLAGS_TOOL) -c func-analysis.c $(CFLAGS)
+
+func-analysis.o: null-tool.o func-analysis-tool.o
+	$(LLVM_LINK) -o $@ $(patsubst %.o, %-tool.o, $@) null-tool.o
+
+CSI_FLAG :=
+ifeq ($(CSI),1)
+	CSI_FLAG += -fcsi
+  LDFLAGS += -fcsi
+endif
+
 # Link the leiserchess binary
-$(TARGET): $(OBJ)
-	$(CC) $(LDFLAGS) $^ -o $@
+$(TARGET): $(OBJ) $(TOOL)
+	$(CC) $(LDFLAGS) $(CSI_FLAG) $^ -o $@
 
 %.o: %.c Makefile
-	$(CC) $(CFLAGS) -MMD -c $< -o $@
+	$(CC) $(CFLAGS) $(CSI_FLAG) -MMD -c $< -o $@
 
 -include $(DEP)
 

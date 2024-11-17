@@ -538,6 +538,15 @@ int main(int argc, char* argv[]) {
         break;
       }
 
+      if (strcmp(tok[0], "movehistory") == 0) {
+        for(int i = 1; i <= ix; ++i) {
+          char buf[MAX_CHARS_IN_MOVE];
+          move_to_str(gme[i].last_move, buf, MAX_CHARS_IN_MOVE);
+          printf("%s\n", buf);
+        }
+        continue;
+      }
+
       if (strcmp(tok[0], "printfen") == 0) {
         char fen[200];
         pos_to_fen(&gme[ix], fen);
