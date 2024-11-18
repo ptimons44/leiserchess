@@ -20,7 +20,6 @@ LOCAL := 0
 DEBUG := 0
 FLTO := 0
 VERBOSE := 0
-CSI := 0
 FUNCANALYSIS := 0
 
 ifeq ($(FUNCANALYSIS),1)
@@ -99,7 +98,7 @@ func-analysis.o: null-tool.o func-analysis-tool.o
 	$(LLVM_LINK) -o $@ $(patsubst %.o, %-tool.o, $@) null-tool.o
 
 CSI_FLAG :=
-ifeq ($(CSI),1)
+ifeq ($(FUNCANALYSIS),1)
 	CSI_FLAG += -fcsi
   LDFLAGS += -fcsi
 endif
