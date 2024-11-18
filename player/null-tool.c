@@ -1,3 +1,6 @@
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
 #include "csi/csi.h"
 
 WEAK void __csi_init() {}
@@ -95,3 +98,5 @@ __attribute__((always_inline)) WEAK void __csi_before_free(
 
 __attribute__((always_inline)) WEAK void __csi_after_free(
     const csi_id_t free_id, const void *ptr, const free_prop_t prop) {}
+
+#pragma GCC diagnostic pop

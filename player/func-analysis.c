@@ -1,3 +1,6 @@
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <csi/csi.h>
@@ -45,3 +48,5 @@ void __csi_unit_init(const char* const file_name,
 void __csi_func_entry(const csi_id_t func_id, const func_prop_t prop) {
   funcs_executed[func_id]++;
 }
+
+#pragma GCC diagnostic pop

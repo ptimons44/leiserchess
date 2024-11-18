@@ -11,10 +11,6 @@ CC := clang-6106
 TARGET := leiserchess
 LDFLAGS_TOOL := -flto
 
-SRC := leiserchess.c util.c tt.c fen.c move_gen.c search.c eval.c end_game.c board.c coords.c zob.c func-analysis.c null-tool.c
-OBJ := $(SRC:.c=.o)
-DEP := $(OBJ:%.o=%.d)
-
 UNAME := $(shell uname)
 LOCAL := 0
 DEBUG := 0
@@ -24,12 +20,15 @@ NO_RAND := 0 # gets rid of non-deterministic random number generation
 NO_TT := 0 # gets rid of transposition table if 0
 FUNCANALYSIS := 0
 
-ifeq ($(FUNCANALYSIS),1)
-	COMMONFLAGS := -Wall -Wextra
-else
-	COMMONFLAGS := -Wall -Werror -Wextra
-endif
 
+SRC := leiserchess.c util.c tt.c fen.c move_gen.c search.c eval.c end_game.c board.c coords.c zob.c
+ifeq ($(FUNCANALYSIS),1)
+	SRC += func-analysis.c null-tool.c
+endif
+OBJ := $(SRC:.c=.o)
+DEP := $(OBJ:%.o=%.d)
+
+COMMONFLAGS := -Wall -Werror -Wextra
 CFLAGS := $(COMMONFLAGS) -std=gnu99 -g
 LDFLAGS := $(COMMONFLAGS) -fuse-ld=lld -static -pthread -lm -ldl
 
@@ -96,6 +95,7 @@ ifeq ($(FUNCANALYSIS),1)
 	TOOL += func-analysis.o
 endif
 
+# rules for implementing CSI
 LLVM_LINK := /opt/6106/opencilk/bin/llvm-link
 
 null-tool.o: null-tool.c Makefile
