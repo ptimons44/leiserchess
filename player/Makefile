@@ -16,6 +16,7 @@ LOCAL := 0
 DEBUG := 0
 FLTO := 0
 VERBOSE := 0
+DETERMINISTIC := 0 # deterministic behavior
 NO_RAND := 0 # gets rid of non-deterministic random number generation
 NO_TT := 0 # gets rid of transposition table if 0
 FUNCANALYSIS := 0
@@ -31,6 +32,11 @@ DEP := $(OBJ:%.o=%.d)
 COMMONFLAGS := -Wall -Werror -Wextra
 CFLAGS := $(COMMONFLAGS) -std=gnu99 -g
 LDFLAGS := $(COMMONFLAGS) -fuse-ld=lld -static -pthread -lm -ldl
+
+ifeq ($(DETERMINISTIC),1)
+	NO_RAND := 1
+	NO_TT := 1
+endif
 
 ifeq ($(PARALLEL),1)
 	CFLAGS += -DPARALLEL -fopencilk
