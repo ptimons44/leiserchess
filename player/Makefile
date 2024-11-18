@@ -20,6 +20,8 @@ LOCAL := 0
 DEBUG := 0
 FLTO := 0
 VERBOSE := 0
+NO_RAND := 0 # gets rid of non-deterministic random number generation
+NO_TT := 0 # gets rid of transposition table if 0
 FUNCANALYSIS := 0
 
 ifeq ($(FUNCANALYSIS),1)
@@ -34,6 +36,14 @@ LDFLAGS := $(COMMONFLAGS) -fuse-ld=lld -static -pthread -lm -ldl
 ifeq ($(PARALLEL),1)
 	CFLAGS += -DPARALLEL -fopencilk
 	LDFLAGS += -fopencilk
+endif
+
+ifeq ($(NO_RAND),1)
+	CFLAGS += -DNO_RAND
+endif
+
+ifeq ($(NO_TT),1)
+	CFLAGS += -DNO_TT
 endif
 
 # for Cilksan and Cilkscale
