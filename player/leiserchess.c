@@ -692,6 +692,7 @@ int main(int argc, char* argv[]) {
         ix--;
         display(&gme[ix]);
         fprintf(OUT, "info Undid move %s\n", buf);
+        continue;
       }
 
       // Does the best move based on the best move for the given depth
