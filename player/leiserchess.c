@@ -680,6 +680,21 @@ int main(int argc, char* argv[]) {
         continue;
       }
 
+      // Undo the last move
+      if (strcmp(tok[0], "undo") == 0) {
+        if (ix == 0) {
+          fprintf(OUT, "info No moves to undo.\n");
+          continue;
+        }
+        // get the last move
+        char buf[MAX_CHARS_IN_MOVE];
+        move_to_str(gme[ix].last_move, buf, MAX_CHARS_IN_MOVE);
+        ix--;
+        display(&gme[ix]);
+        fprintf(OUT, "info Undid move %s\n", buf);
+      }
+
+      // Does the best move based on the best move for the given depth
       if (strcmp(tok[0], "bestmove") == 0) {
         if (token_count < 2) {  // no input for depth
           fprintf(OUT, "info Second argument (depth) required.\n");
