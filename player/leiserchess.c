@@ -28,7 +28,7 @@
 #include "util.h"
 #include "zob.h"
 
-char VERSION[] = "1060";
+char VERSION[] = "1061";
 
 #define INF_TIME 99999999999.0
 #define INF_DEPTH 999  // if user does not specify a depth, use 999
@@ -678,6 +678,82 @@ int main(int argc, char* argv[]) {
                                    // be this format for the autotester
         }
         continue;
+      }
+
+      // Undo the last move
+      if (strcmp(tok[0], "undo") == 0) {
+        if (ix == 0) {
+          fprintf(OUT, "info No moves to undo.\n");
+          continue;
+        }
+        // get the last move
+        char buf[MAX_CHARS_IN_MOVE];
+        move_to_str(gme[ix].last_move, buf, MAX_CHARS_IN_MOVE);
+        ix--;
+        display(&gme[ix]);
+        fprintf(OUT, "info Undid move %s\n", buf);
+        continue;
+      }
+
+      // Does the best move based on the best move for the given depth
+      if (strcmp(tok[0], "bestmove") == 0) {
+        if (token_count < 2) {  // no input for depth
+          fprintf(OUT, "info Second argument (depth) required.\n");
+          continue;
+        }
+        double tme = INF_TIME;
+        // double inc = 0.0;
+        int depth = INF_DEPTH;
+        // double goal = INF_TIME;
+        depth = strtol(tok[1], (char**)NULL, 10);
+
+        // TODO: add so that you can do with a time limit like in "go"
+        // Make call to entry point
+        // Setup for the barrier
+        pthread_mutex_lock(&entry_mutex);
+
+        entry_point_args args;
+        args.depth = depth;
+        args.p = &gme[ix];
+        args.tme = tme;
+        node_count_serial = 0;
+        const char* best_move;
+
+        entry_point_ret ret;
+
+        // If non-NULL, means that lookup table was used to determine best move
+        ret.lookup_best_move = NULL;
+
+        entry_point(&args, &ret);
+
+        // Check if `entry_point` found a best move using the lookup table
+        if (ret.lookup_best_move) {
+          best_move = ret.lookup_best_move;
+        } else {
+          char bms[MAX_CHARS_IN_MOVE];
+          move_to_str(bestMoveSoFar, bms, MAX_CHARS_IN_MOVE);
+          snprintf(theMove, MAX_CHARS_IN_MOVE, "%s", bms);
+          best_move = theMove;
+        }
+
+        fprintf(OUT, "bestmove %s\n", best_move);
+
+        victims_t victims = make_from_string(&gme[ix], &gme[ix + 1], best_move);
+
+        if (is_ILLEGAL(victims)) {
+          fprintf(OUT, "info Illegal move %s\n", tok[1]);
+          fprintf(OUT,
+                  "move victims -1\n");  // DO NOT CHANGE THIS LINE!!! needs to
+                                         // be this format for the autotester
+        } else {
+          ix++;
+          display(&gme[ix]);
+          fprintf(OUT, "move victims %d\n",
+                  victims.count);  // DO NOT CHANGE THIS LINE!!! needs to
+                                   // be this format for the autotester
+        }
+        continue;
+
       }
 
       if (strcmp(tok[0], "uci") == 0) {
