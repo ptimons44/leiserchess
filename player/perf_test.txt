@@ -1,0 +1,16 @@
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+bestmove 3
+quit
