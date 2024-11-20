@@ -29,7 +29,11 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   board->zob_key = toggle_piece(
       toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
   board->pieces[square_to_index(sq)] = piece;
+  if (piece.typ == MONARCH) {
+    board->monarchs[piece.color] = sq;
+  }
 }
+
 
 void toggle_color_to_move(board_t* board) {
   board->color_to_move = opp_color(board->color_to_move);
@@ -58,17 +62,9 @@ void check_board_zob(const board_t* board) {
   MARK_USED(board);
 }
 
+// TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
 square_t get_monarch(const board_t* board, color_t c) {
-  for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
-    for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      square_t sq = square_of(fil, rnk);
-      piece_t piece = get_piece_at(board, sq);
-      if (piece.typ == MONARCH && piece.color == c) {
-        return sq;
-      }
-    }
-  }
-  return INVALID_SQUARE;
+  return board->monarchs[c];
 }
 
 void rotate_piece(piece_t* p, rot_t rot) {

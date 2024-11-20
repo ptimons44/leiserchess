@@ -45,6 +45,7 @@ typedef struct {
   piece_t pieces[ARR_SIZE];
   color_t color_to_move;
   uint64_t zob_key;
+  square_t monarchs[2]; // 0 is the white, 1 is black
 } board_t;
 
 typedef struct {
