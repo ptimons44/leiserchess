@@ -41,11 +41,45 @@ typedef struct {
 // https://www.chessprogramming.org/Mailbox
 // https://www.chessprogramming.org/10x12_Board
 
+// typedef struct {
+//   piece_t pieces[ARR_SIZE];
+//   color_t color_to_move;
+//   uint64_t zob_key;
+//   square_t monarchs[2]; // 0 is the white, 1 is black
+// } board_t;
+
+
+#define MONARCH_POSITION_MASK 0x3F
+// top 1 bit is unused 
+// 6th bit is monarch IS_ALIVE / INVALID
+// lower 6 bits are for position
+typedef uint8_t monarch_t;
+
+// for pawns, the 2 directions add sicne they are cardinal directions
+// for monarchs, the directions 
+typedef uint64_t direction_t;
+
+// potential optimization: pieces can only move to their same color
+// only 32 valid positions for each piece
 typedef struct {
-  piece_t pieces[ARR_SIZE];
-  color_t color_to_move;
   uint64_t zob_key;
-  square_t monarchs[2]; // 0 is the white, 1 is black
+  color_t color_to_move;
+
+  // pawns only
+  uint64_t pieces;
+  uint64_t colors;
+  
+  // shared
+  // north for pawn
+  // NE for monarch
+  direction_t u;
+  // E for pawn
+  // SE for monarch
+  direction_t v;
+
+  // monarchs only
+  // 0 for WHITE 1 for BLACK
+  monarch_t monarchs[2];
 } board_t;
 
 typedef struct {

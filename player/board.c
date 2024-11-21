@@ -4,6 +4,8 @@
 #include "util.h"
 #include "zob.h"
 
+#define PIECE_MASK(sq) (1ULL << square_to_index(sq))
+
 board_t init_board() {
   board_t result = (board_t){.color_to_move = WHITE, .zob_key = 0};
   for (int i = 0; i < ARR_SIZE; i++) {
@@ -21,16 +23,83 @@ board_t init_board() {
   return result;
 }
 
+// TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
+square_t get_monarch(const board_t* board, color_t c) {
+  square_t sq = {.val = board->monarchs[c] & MONARCH_POSITION_MASK};
+  return sq;
+}
+
 piece_t get_piece_at(const board_t* board, square_t sq) {
-  return board->pieces[square_to_index(sq)];
+  // return board->pieces[square_to_index(sq)];
+  piece_t piece;
+
+  // check if piece is monarch
+  square_t white_monarch = get_monarch(board, WHITE);
+  square_t black_monarch = get_monarch(board, BLACK);
+  if ((white_monarch.val == sq.val) || (black_monarch.val == sq.val)) {
+    piece.typ = MONARCH;
+    piece.color = (white_monarch.val == sq.val)? WHITE : BLACK;
+    int u = board->u && PIECE_MASK(sq);
+    int v = board->v && PIECE_MASK(sq);
+    cardinal_dir_t monarch_ori;
+    if (u & v) {
+      monarch_ori = (cardinal_dir_t){.is_file_dir= false, .rank_dir = EAST};
+    }
+    else if (u) {
+      monarch_ori = (cardinal_dir_t){.is_file_dir = true, .file_dir = SOUTH};
+    }
+    else if (v) {
+      monarch_ori = (cardinal_dir_t){.is_file_dir = true, .file_dir = NORTH};
+    }
+    else {
+      tbassert((u==0) && (v==0), "u: %d, v: %d\n", u, v);
+      monarch_ori = (cardinal_dir_t){.is_file_dir= false, .rank_dir = WEST};
+    }
+    piece.monarch_ori = monarch_ori;
+    return piece;
+  }
+  
+  // check if empty piece
+  if (!(board->pieces && PIECE_MASK(sq))) {
+    piece.typ = EMPTY;
+    return piece;
+  }
+  
+  // piece is pawn
+  piece.typ = PAWN;
+  piece.color = board->colors && PIECE_MASK(sq);
+  piece.pawn_ori = (ordinal_dir_t){
+    .file_component = (board->u && PIECE_MASK(sq)), 
+    .rank_component = (board->v && PIECE_MASK(sq))
+    };
+  return piece;
 }
 
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   board->zob_key = toggle_piece(
       toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
-  board->pieces[square_to_index(sq)] = piece;
-  if (piece.typ == MONARCH) {
-    board->monarchs[piece.color] = sq;
+
+  
+  if (piece.typ == PAWN) {
+    uint64_t mask = PIECE_MASK(sq);
+    board->pieces &= mask;
+    board->colors &= mask & piece.color;
+    board->v &= (piece.pawn_ori.file_component.is_north << sq.val);
+    board->u &= (piece.pawn_ori.rank_component.is_east << sq.val);
+  }
+  else if (piece.typ == MONARCH) {
+    board->monarchs[piece.color] = square_to_index(sq);
+  }
+  else {
+    // EMPTY PIECE
+    tbassert(piece.typ == EMPTY, "piece.typ: %d\n", piece.typ);
+    
+    // empty if piece is pawn
+    uint64_t mask = ~PIECE_MASK(sq);
+    board->pieces &= mask;
+
+    // TODO: check if monarchs need to be emptied here, or if a different function can be 
+    // responsible for monarch invalidation
   }
 }
 
@@ -62,10 +131,6 @@ void check_board_zob(const board_t* board) {
   MARK_USED(board);
 }
 
-// TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
-square_t get_monarch(const board_t* board, color_t c) {
-  return board->monarchs[c];
-}
 
 void rotate_piece(piece_t* p, rot_t rot) {
   if (p->typ == PAWN) {
