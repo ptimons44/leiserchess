@@ -7,20 +7,20 @@
 #include "util.h"
 
 square_t square_of(coord_t fil, coord_t rnk) {
-  square_t s = {ARR_WIDTH * (FIL_ORIGIN + fil) + RNK_ORIGIN + rnk};
+  square_t s = {(8 * fil) + rnk};
   DEBUG_LOG(1, "Square of (file %d, rank %d) is %d\n", fil, rnk, s);
   check_square(s);
   return s;
 }
 
 coord_t fil_of(square_t sq) {
-  coord_t fil = sq.val / ARR_WIDTH - FIL_ORIGIN;
+  coord_t fil = sq.val / 8;
   DEBUG_LOG(1, "File of square %d is %d\n", sq.val, fil);
   return fil;
 }
 
 coord_t rnk_of(square_t sq) {
-  coord_t rnk = sq.val % ARR_WIDTH - RNK_ORIGIN;
+  coord_t rnk = sq.val % 8;
   DEBUG_LOG(1, "Rank of square %d is %d\n", sq.val, rnk);
   return rnk;
 }

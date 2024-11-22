@@ -510,7 +510,9 @@ int main(int argc, char* argv[]) {
   char* istr = (char*)malloc(sizeof(char) * 24000);
 
   tt_make_hashtable(HASH);             // initial hash table
+  // printf("before fen to pos\n");
   fen_to_pos(&gme[ix], STARTPOS_FEN);  // initialize with the starting position
+  // printf("after fen to pos\n");
 
   //  Check to make sure we don't loop infinitely if we don't get input.
   bool saw_input = false;

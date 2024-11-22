@@ -338,6 +338,23 @@ int fen_to_pos(position_t* p, const char* fen) {
     return 1;  // parse error
   }
 
+  // custom check: set all spaces to white pawns
+  // printf("\ncustom check:\n");
+  // for (coord_t fil = 0; fil < BOARD_WIDTH; ++fil) {
+  //   for (coord_t rnk = 0; rnk < BOARD_WIDTH; ++rnk) {
+  //     square_t sq = square_of(fil, rnk);
+  //     piece_t piece;
+  //     piece.typ = PAWN;
+  //     piece.color = WHITE;
+  //     piece.pawn_ori = (ordinal_dir_t){.file_component = NORTH, .rank_component = EAST};
+  //     set_piece_at(&p->board, sq, piece);
+  //     // piece_t y = get_piece_at(&p->board, sq);
+  //     // ptype_t typ = y.typ;
+  //   }
+  // }
+  // printf("pieces %lx\n", (&p->board)->pieces);
+  // printf("colors %lx\n", (&p->board)->colors);
+
   // Monarch check
   int monarchs[2] = {0, 0};
 
