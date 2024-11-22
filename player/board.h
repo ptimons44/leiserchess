@@ -82,6 +82,15 @@ typedef struct {
   monarch_t monarchs[2];
 } board_t;
 
+enum monarch_state { IS_ALIVE, INVALID };
+enum monarch_direction { NORTH_M, EAST_M, SOUTH_M, WEST_M };
+
+typedef enum monarch_state monarch_state_t;
+typedef enum monarch_direction monarch_direction_t;
+
+monarch_direction_t get_monarch_dir(const board_t* board, color_t c);
+monarch_state_t get_monarch_state(const board_t* board, color_t c);
+
 typedef struct {
   square_t sq;
   cardinal_dir_t beam_dir;

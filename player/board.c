@@ -25,6 +25,17 @@ board_t init_board() {
   return result;
 }
 
+monarch_direction_t get_monarch_direction(const board_t* board, color_t c) {
+  // TODO
+  return NULL;  
+}
+
+monarch_state_t get_monarch_state(const board_t* board, color_t c) {
+  // TODO
+  return NULL;
+}
+
+
 // TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
 square_t get_monarch(const board_t* board, color_t c) {
   square_t sq = {.val = board->monarchs[c] & MONARCH_POSITION_MASK};
