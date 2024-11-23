@@ -50,8 +50,9 @@ typedef struct {
 
 
 #define MONARCH_POSITION_MASK 0x3F
+#define MONARCH_IS_ALIVE_MASK 0x40
 // top 1 bit is unused 
-// 6th bit is monarch IS_ALIVE / INVALID
+// 6th bit is monarch ALIVE (1) / DEAD (0)
 // lower 6 bits are for position
 typedef uint8_t monarch_t;
 
@@ -81,6 +82,15 @@ typedef struct {
   // 0 for WHITE 1 for BLACK
   monarch_t monarchs[2];
 } board_t;
+
+enum monarch_state { ALIVE, DEAD };
+enum monarch_direction { NORTH_M, EAST_M, SOUTH_M, WEST_M };
+
+typedef enum monarch_state monarch_state_t;
+typedef enum monarch_direction monarch_direction_t;
+
+monarch_direction_t get_monarch_dir(const board_t* board, color_t c);
+monarch_state_t get_monarch_state(const board_t* board, color_t c);
 
 typedef struct {
   square_t sq;
