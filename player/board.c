@@ -44,8 +44,8 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   if ((white_monarch.val == sq.val) || (black_monarch.val == sq.val)) {
     piece.typ = MONARCH;
     piece.color = (white_monarch.val == sq.val)? WHITE : BLACK;
-    int u = board->u & PIECE_MASK(sq);
-    int v = board->v & PIECE_MASK(sq);
+    int u = (board->u>>OFFSET(sq))&1;
+    int v = (board->v>>OFFSET(sq))&1;
     cardinal_dir_t monarch_ori;
     if (u & v) {
       monarch_ori = (cardinal_dir_t){.is_file_dir= false, .rank_dir = EAST};
@@ -87,20 +87,44 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   board->zob_key = toggle_piece(
       toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
 
-  
+  uint64_t mask = PIECE_MASK(sq);
   if (piece.typ == PAWN) {
-    uint64_t mask = PIECE_MASK(sq);
-    // printf("mask: %lx\n", mask);
     board->pieces |= mask;
-    uint64_t new_color = ((uint64_t) piece.color) << OFFSET(sq);
-    board->colors ^= ((mask & board->colors) ^ new_color);
-    printf("board colors %lx\n", board->colors);
-    board->v ^= (board->v ^ (piece.pawn_ori.file_component.is_north << square_to_index(sq)));
-    board->u ^= (board->u ^ (piece.pawn_ori.rank_component.is_east << square_to_index(sq)));
-    // printf("board in set piece: %lx\n", board->pieces);
+    board->colors ^= ((mask & board->colors) ^ (((uint64_t) piece.color) << OFFSET(sq)));
+    board->v ^= ((mask & board->v) ^ (((uint64_t) piece.pawn_ori.file_component.is_north) << OFFSET(sq)));
+    board->u ^= ((mask & board->u) ^ (((uint64_t) piece.pawn_ori.rank_component.is_east) << OFFSET(sq)));
   }
   else if (piece.typ == MONARCH) {
     board->monarchs[piece.color] = square_to_index(sq);
+    uint64_t u, v;
+    if (piece.monarch_ori.is_file_dir) {
+      // N or S
+      if (piece.monarch_ori.file_dir.is_north) {
+        // N
+        v = 1;
+        u = 0;
+      }
+      else {
+        // S
+        v = 0;
+        u = 1;
+      }
+    }
+    else {
+      // E or W
+      if (piece.monarch_ori.rank_dir.is_east) {
+        // E
+        v = 1;
+        u = 1;
+      }
+      else {
+        // W
+        v = 0;
+        u = 0;
+      }
+    }
+    board->v ^= ((mask & board->v) ^ (v << OFFSET(sq)));
+    board->u ^= ((mask & board->u) ^ (u << OFFSET(sq)));
   }
   else {
     // EMPTY PIECE

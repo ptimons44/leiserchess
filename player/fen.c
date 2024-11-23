@@ -369,11 +369,6 @@ int fen_to_pos(position_t* p, const char* fen) {
     }
   }
 
-  printf("board %lx\n", p->board.pieces);
-  printf("colors %lx\n", p->board.colors);
-  printf("v %lx\n", p->board.v);
-  printf("u %lx\n", p->board.u);
-  printf("monarchs %d %d\n", monarchs[WHITE], monarchs[BLACK]);
 
 
   if (monarchs[WHITE] == 0) {
