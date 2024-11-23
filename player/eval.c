@@ -298,7 +298,7 @@ score_t eval(position_t* p, bool verbose) {
           break;
         case PAWN: {
           // PMATerial heuristic: Bonus for each Pawn
-          update_int(&score[c][PMAT], 1);
+          // update_int(&score[c][PMAT], 1);
           if (verbose) {
             printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
                    sq_str);
@@ -308,7 +308,7 @@ score_t eval(position_t* p, bool verbose) {
           // player's pieces to their monarch
           if (!square_eq(get_monarch(&p->board, c), INVALID_SQUARE)) {
             float prox_bonus = h_dist(sq, get_monarch(&p->board, c));
-            update_float(&score[c][PDMON], prox_bonus);
+            // update_float(&score[c][PDMON], prox_bonus);
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
                      color_to_str(c), sq_str);
@@ -319,7 +319,7 @@ score_t eval(position_t* p, bool verbose) {
           if (!square_eq(get_monarch(&p->board, opp_color(c)),
                          INVALID_SQUARE)) {
             float prox_bonus = h_dist(sq, get_monarch(&p->board, opp_color(c)));
-            update_float(&score[c][PDOPP], prox_bonus);
+            // update_float(&score[c][PDOPP], prox_bonus);
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
                      color_to_str(c), sq_str);
@@ -328,7 +328,7 @@ score_t eval(position_t* p, bool verbose) {
 
           // PMID heuristic: Pawns should try to be close to the center of
           // the board to maximize usefulness
-          update_float(&score[c][PMID], centrality);
+          // update_float(&score[c][PMID], centrality);
           if (verbose) {
             printf("PMID bonus %d for %s Pawn on %s\n", centrality,
                    color_to_str(c), sq_str);
@@ -355,12 +355,12 @@ score_t eval(position_t* p, bool verbose) {
               }
             }
           }
-          update_int(&score[c][PBLOCK], blocked_squares);
+          // update_int(&score[c][PBLOCK], blocked_squares);
 
           // PISO heuristic: number of pawns that are not protected in any way
           // by another pawn
           if (blocked_squares == 0) {
-            update_int(&score[c][PISO], -1);
+            // update_int(&score[c][PISO], -1);
           }
 
           // PBOX heuristic: number of pawns in bounding box containing both
@@ -377,7 +377,7 @@ score_t eval(position_t* p, bool verbose) {
                  fil_of(sq) <= fil_of(black_monarch)) &&
                 (fil_of(sq) >= fil_of(white_monarch) ||
                  fil_of(sq) >= fil_of(black_monarch))) {
-              update_int(&score[c][PBOX], 1);
+              // update_int(&score[c][PBOX], 1);
             }
           }
           break;
@@ -385,7 +385,7 @@ score_t eval(position_t* p, bool verbose) {
         case MONARCH: {
           // MFACE heuristic
           float kface_bonus = mface(p, fil, rnk);
-          update_float(&score[c][MFACE], kface_bonus);
+          // update_float(&score[c][MFACE], kface_bonus);
           if (verbose) {
             printf("MFACE bonus %.2f for %s Monarch on %s\n", kface_bonus,
                    color_to_str(c), sq_str);
@@ -393,14 +393,14 @@ score_t eval(position_t* p, bool verbose) {
 
           // MCEDE heuristic
           float penalty = mcede(p, fil, rnk);
-          update_float(&score[c][MCEDE], penalty);
+          // update_float(&score[c][MCEDE], penalty);
           if (verbose) {
             printf("MCEDE penalty %.2f for %s Monarch on %s\n", penalty,
                    color_to_str(c), sq_str);
           }
 
           // MMID heuristic
-          update_int(&score[c][MMID], centrality);
+          // update_int(&score[c][MMID], centrality);
           if (verbose) {
             printf("MMID bonus %d for %s Monarch on %s\n", centrality,
                    color_to_str(c), sq_str);
@@ -418,8 +418,8 @@ score_t eval(position_t* p, bool verbose) {
   }
 
   // LASER_COVERAGE heuristic
-  update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
-  update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
+  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
 
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
