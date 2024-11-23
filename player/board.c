@@ -26,13 +26,24 @@ board_t init_board() {
 }
 
 monarch_direction_t get_monarch_direction(const board_t* board, color_t c) {
-  // TODO
-  return NULL;  
+  // Get the u and v directions (NE and SE respectively)
+  square_t sq = get_monarch(board, c);
+  direction_t ne = board->u & PIECE_MASK(sq);
+  direction_t se = board->v & PIECE_MASK(sq);
+  if (ne & se) {
+    return EAST_M;
+  } else if (ne & !se) {
+    return NORTH_M;
+  } else if (!ne & se) {
+    return SOUTH_M;
+  } else {
+    return WEST_M;
+  }
 }
 
+// Returns 1 if alive and 0 if dead
 monarch_state_t get_monarch_state(const board_t* board, color_t c) {
-  // TODO
-  return NULL;
+  return board->monarchs[c] & MONARCH_IS_ALIVE_MASK ? ALIVE : DEAD;
 }
 
 
