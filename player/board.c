@@ -27,17 +27,20 @@ board_t init_board() {
 }
 
 monarch_direction_t get_monarch_direction(const board_t* board, color_t c) {
-  // Get the u and v directions (NE and SE respectively)
   square_t sq = get_monarch(board, c);
-  direction_t ne = board->u & PIECE_MASK(sq);
-  direction_t se = board->v & PIECE_MASK(sq);
-  if (ne & se) {
+  int u = (board->u>>OFFSET(sq))&1;
+  int v = (board->v>>OFFSET(sq))&1;
+  if (u & v) {
     return EAST_M;
-  } else if (ne & !se) {
-    return NORTH_M;
-  } else if (!ne & se) {
+  }
+  else if (u) {
     return SOUTH_M;
-  } else {
+  }
+  else if (v) {
+    return NORTH_M;
+  }
+  else {
+    tbassert((u==0) && (v==0), "u: %d, v: %d\n", u, v);
     return WEST_M;
   }
 }
