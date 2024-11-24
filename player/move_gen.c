@@ -121,12 +121,31 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
           continue;
         }
 
-        // directions
-        ordinal_dir_t valid_moves[] = {
-            make_ordinal(NORTH, WEST), make_ordinal(NORTH, EAST),
-            make_ordinal(SOUTH, EAST), make_ordinal(SOUTH, WEST)};
-        for (int d = 0; d < (int)(sizeof(valid_moves) / sizeof(*valid_moves));
-             d++) {
+        // directions are condiitonal on current square
+        int n_valid_moves = 0;
+        ordinal_dir_t valid_moves[4];
+        // ordinal_dir_t valid_moves[] = {
+        //     make_ordinal(NORTH, WEST), make_ordinal(NORTH, EAST),
+        //     make_ordinal(SOUTH, EAST), make_ordinal(SOUTH, WEST)};
+
+        if (rnk != 7) {
+          if (fil != 7) {
+            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, EAST);
+          }
+          if (fil != 0) {
+            valid_moves[n_valid_moves++] = make_ordinal(NORTH, EAST);
+          }
+        } 
+        if (rnk != 0) {
+          if (fil != 7) {
+            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, WEST);
+          }
+          if (fil != 0) {
+            valid_moves[n_valid_moves++] = make_ordinal(NORTH, WEST);
+          }
+        } 
+
+        for (int d = 0; d < n_valid_moves; d++) {
           ordinal_dir_t dir = valid_moves[d];
           square_t dest = take_ordinal_step(sq, dir);
           if (get_piece_at(&p->board, dest).typ != EMPTY) continue;
