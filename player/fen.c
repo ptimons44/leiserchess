@@ -124,6 +124,7 @@ static int parse_fen_board(position_t* p, const char* fen) {
           fen_error(fen, c_count + 1, "Syntax error");
           return 0;
         }
+        printf("fen square %d\n", square_of(fil, rnk).val);
         set_piece_at(&p->board, square_of(fil, rnk), piece);
         break;
 

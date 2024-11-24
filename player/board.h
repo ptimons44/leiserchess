@@ -4,7 +4,7 @@
 
 // The board is centered in a ARR_WIDTH x ARR_WIDTH array, with the
 // (ample) excess height and width being used for sentinels.
-#define ARR_WIDTH 16
+#define ARR_WIDTH 8
 #define ARR_SIZE (ARR_WIDTH * ARR_WIDTH)
 
 // Board is BOARD_WIDTH x BOARD_WIDTH

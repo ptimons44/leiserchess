@@ -108,7 +108,7 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
 }
 
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
-  // printf("set piece %d at %d\n", piece.typ, square_to_index(sq));
+  printf("set piece %d at %d\n", piece.typ, square_to_index(sq));
   board->zob_key = toggle_piece(
       toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
 

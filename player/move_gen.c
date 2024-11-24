@@ -121,7 +121,7 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
           continue;
         }
 
-        // directions are condiitonal on current square
+        // valid ordinal directions are condiitonal on current square
         int n_valid_moves = 0;
         ordinal_dir_t valid_moves[4];
         // ordinal_dir_t valid_moves[] = {
@@ -159,10 +159,29 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
           VERBOSE_LOG_MOVE(1, "After: %s\n",
                            get_move(sortable_move_list[move_count - 1]));
         }
-        cardinal_dir_t cardinals[] = {
-            cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
-            cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)};
-        for (int d = 0; d < (int)COUNT_OF(cardinals); d++) {
+        
+        // valid cardinal directions are condiitonal on current square
+        int n_cardinals = 0;
+        cardinal_dir_t cardinals[4];
+        // cardinal_dir_t cardinals[] = {
+        //     cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
+        //     cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)};
+
+        if (rnk < 6) {
+          cardinals[n_cardinals++] = cardinal_of_rank_dir(EAST);
+        }
+        if (rnk > 1) {
+          cardinals[n_cardinals++] = cardinal_of_rank_dir(WEST);
+        }
+        if (fil < 6) {
+          cardinals[n_cardinals++] = cardinal_of_file_dir(SOUTH);
+        }
+        if (fil > 1) {
+          cardinals[n_cardinals++] = cardinal_of_file_dir(NORTH);
+        }
+
+
+        for (int d = 0; d < n_cardinals; d++) {
           cardinal_dir_t dir = cardinals[d];
           square_t victim_sq = take_cardinal_step(sq, dir);
           if (typ != PAWN)
@@ -351,8 +370,18 @@ static uint64_t perft_search(position_t* p, int depth, int ply) {
     return num_moves;
   }
 
+  // char buf[MAX_CHARS_IN_MOVE];
+  
   for (i = 0; i < num_moves; i++) {
     move_t mv = get_move(lst[i]);
+
+    // move_to_str(mv, buf, MAX_CHARS_IN_MOVE);
+
+    // // VERBOSE_LOG(1, ("perft_search: %s\n", buf));
+    // #ifdef DEBUG
+    //   printf("perft_search: %s\n", buf);
+    // #endif
+
     execute_turn(p, &np, mv, false);
 
     if (is_game_over(&np)) {

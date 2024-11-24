@@ -7,7 +7,7 @@
 #include "util.h"
 
 square_t square_of(coord_t fil, coord_t rnk) {
-  square_t s = {(8 * fil) + rnk};
+  square_t s = {.val = ((8 * (7-rnk)) + fil)};
   DEBUG_LOG(1, "Square of (file %d, rank %d) is %d\n", fil, rnk, s);
   check_square(s);
   return s;
@@ -20,7 +20,7 @@ coord_t fil_of(square_t sq) {
 }
 
 coord_t rnk_of(square_t sq) {
-  coord_t rnk = sq.val % 8;
+  coord_t rnk = 7 - (sq.val / 8);
   DEBUG_LOG(1, "Rank of square %d is %d\n", sq.val, rnk);
   return rnk;
 }
