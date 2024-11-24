@@ -83,7 +83,7 @@ typedef struct {
   monarch_t monarchs[2];
 } board_t;
 
-enum monarch_state { ALIVE, DEAD };
+enum monarch_state { DEAD, ALIVE };
 enum monarch_direction { NORTH_M, EAST_M, SOUTH_M, WEST_M };
 
 typedef enum monarch_state monarch_state_t;

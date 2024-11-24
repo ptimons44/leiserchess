@@ -9,17 +9,12 @@
 
 board_t init_board() {
   // printf("started init\n");
-  board_t result = (board_t){.color_to_move = WHITE, .zob_key = 0};
-  for (int i = 0; i < ARR_SIZE; i++) {
-    // result.pieces[i] = NULL_PIECE;
-    // result.pieces[i].typ = INVALID;
-  }
+  board_t result = (board_t){.color_to_move = WHITE, .zob_key = 0, .monarchs = {0x00, 0x00}};
+
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
       square_t sq = square_of(fil, rnk);
-      // result.pieces[square_to_index(sq)].typ = EMPTY;
-      result.zob_key =
-          toggle_piece(result.zob_key, sq, NULL_PIECE);
+      result.zob_key = toggle_piece(result.zob_key, sq, (piece_t){.typ = EMPTY});
     }
   }
   // printf("finidhed init\n");
@@ -47,7 +42,7 @@ monarch_direction_t get_monarch_direction(const board_t* board, color_t c) {
 
 // Returns 1 if alive and 0 if dead
 monarch_state_t get_monarch_state(const board_t* board, color_t c) {
-  return board->monarchs[c] & MONARCH_IS_ALIVE_MASK ? ALIVE : DEAD;
+  return (((board->monarchs[c] & MONARCH_IS_ALIVE_MASK)>>6)&1) ? ALIVE : DEAD;
 }
 
 
@@ -66,7 +61,8 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   square_t white_monarch = get_monarch(board, WHITE);
   square_t black_monarch = get_monarch(board, BLACK);
   // printf("white monarch: %d, black monarch: %d\n", white_monarch.val, black_monarch.val);
-  if ((white_monarch.val == sq.val) || (black_monarch.val == sq.val)) {
+  if (((white_monarch.val == sq.val) && (get_monarch_state(board, WHITE) == ALIVE)) || 
+    ((black_monarch.val == sq.val) && (get_monarch_state(board, BLACK) == ALIVE))) {
     piece.typ = MONARCH;
     piece.color = (white_monarch.val == sq.val)? WHITE : BLACK;
     int u = (board->u>>OFFSET(sq))&1;
@@ -109,6 +105,7 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
 
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   printf("set piece %d at %d\n", piece.typ, square_to_index(sq));
+  printf("old piece typ %d coloe %d\n", get_piece_at(board, sq).typ, get_piece_at(board, sq).color);
   board->zob_key = toggle_piece(
       toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
 
