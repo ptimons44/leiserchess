@@ -44,7 +44,7 @@ void check_square(square_t sq) {
 }
 
 void check_valid_square(square_t sq) {
-  tbassert(sq.val < ARR_SIZE && sq.val > 0, "sq: %d\n", sq.val);
+  tbassert(sq.val < ARR_SIZE && sq.val != INVALID_SQUARE.val, "sq: %d\n", sq.val); // -1 is INVALID
   MARK_USED(sq);
 }
 
