@@ -8,15 +8,16 @@
 #include "tbassert.h"
 
 bool player_wins(const position_t* p, color_t c) {
-  for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
-    for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      piece_t piece = get_piece_at(&p->board, square_of(fil, rnk));
-      if (piece.color != c && piece.typ == MONARCH) {
-        return false;
-      }
-    }
-  }
-  return true;
+  // for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
+  //   for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
+  //     piece_t piece = get_piece_at(&p->board, square_of(fil, rnk));
+  //     if (piece.color != c && piece.typ == MONARCH) {
+  //       return false;
+  //     }
+  //   }
+  // }
+  return square_eq(get_monarch(&p->board, opp_color(c)), INVALID_SQUARE);
+  // return true;
 }
 
 // Goal is to start your turn with more monarchs that your opponent.

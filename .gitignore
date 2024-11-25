@@ -74,3 +74,4 @@ lcgui/packages/server/resources/referee
 
 # brucewayne's ignore
 player/..output.txt
+tester/movegenTester/.venv*

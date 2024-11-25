@@ -387,18 +387,17 @@ static uint64_t perft_search(position_t* p, int depth, int ply) {
     return num_moves;
   }
 
-  // char buf[MAX_CHARS_IN_MOVE];
+  char buf[MAX_CHARS_IN_MOVE];
   
   for (i = 0; i < num_moves; i++) {
     move_t mv = get_move(lst[i]);
 
-    // move_to_str(mv, buf, MAX_CHARS_IN_MOVE);
+    move_to_str(mv, buf, MAX_CHARS_IN_MOVE);
 
     // // VERBOSE_LOG(1, ("perft_search: %s\n", buf));
     // #ifdef DEBUG
     //   printf("perft_search: %s\n", buf);
     // #endif
-    // printf("perft_search: %s\n", buf);
 
     execute_turn(p, &np, mv, false);
 
@@ -407,7 +406,7 @@ static uint64_t perft_search(position_t* p, int depth, int ply) {
       node_count++;
       continue;
     }
-
+    printf("ply: %d mov: %s\n", ply, buf);
     uint64_t partialcount = perft_search(&np, depth - 1, ply + 1);
     node_count += partialcount;
   }
