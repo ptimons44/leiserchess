@@ -191,10 +191,25 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
             continue;  // there must be a pawn in next square
           square_t dest =
               take_cardinal_step(victim_sq, dir);  // jump over next square
+          // other cardinal direcitons
+          cardinal_dir_t other_cardinals[4];
+          int n_other_cardinals = 0;
+          if ((rnk < 7) && !(dir.is_file_dir && !dir.file_dir.is_north)) {
+            other_cardinals[n_other_cardinals++] = cardinal_of_file_dir(NORTH);
+          }
+          if (rnk > 0 && !(dir.is_file_dir && dir.file_dir.is_north)) {
+            other_cardinals[n_other_cardinals++] = cardinal_of_file_dir(SOUTH);
+          }
+          if (fil < 7 && !(!dir.is_file_dir && !dir.rank_dir.is_east)) {
+            other_cardinals[n_other_cardinals++] = cardinal_of_rank_dir(EAST);
+          }
+          if (fil > 0 && !(!dir.is_file_dir && dir.rank_dir.is_east)) {
+            other_cardinals[n_other_cardinals++] = cardinal_of_rank_dir(WEST);
+          }
           bool blocked_jump = false;
-          for (int next_dir = 0; next_dir < (int)COUNT_OF(cardinals);
+          for (int next_dir = 0; next_dir < n_other_cardinals;
                next_dir++) {
-            square_t adjacent = take_cardinal_step(dest, cardinals[next_dir]);
+            square_t adjacent = take_cardinal_step(dest, other_cardinals[next_dir]);
             if (!square_eq(adjacent, victim_sq) &&
                 get_piece_at(&p->board, adjacent).typ == PAWN &&
                 get_piece_at(&p->board, adjacent).color != color_to_move) {
@@ -406,7 +421,7 @@ static uint64_t perft_search(position_t* p, int depth, int ply) {
       node_count++;
       continue;
     }
-    printf("ply: %d mov: %s\n", ply, buf);
+    // printf("ply: %d mov: %s\n", ply, buf);
     uint64_t partialcount = perft_search(&np, depth - 1, ply + 1);
     node_count += partialcount;
   }
