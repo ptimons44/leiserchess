@@ -48,7 +48,9 @@ monarch_state_t get_monarch_state(const board_t* board, color_t c) {
 
 // TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
 square_t get_monarch(const board_t* board, color_t c) {
-  square_t sq = {.val = board->monarchs[c] & MONARCH_POSITION_MASK};
+  square_t sq = ((board->monarchs[c]>>6)&1)
+    ? (square_t){.val = board->monarchs[c] & MONARCH_POSITION_MASK} 
+    : INVALID_SQUARE;
   return sq;
 }
 
@@ -105,8 +107,9 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
 }
 
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
+  piece_t old_piece = get_piece_at(board, sq);
   board->zob_key = toggle_piece(
-      toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
+      toggle_piece(board->zob_key, sq, old_piece), sq, piece);
 
   uint64_t mask = PIECE_MASK(sq);
   if (piece.typ == PAWN) {
@@ -157,6 +160,11 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
 
     // TODO: check if monarchs need to be emptied here, or if a different function can be 
     // responsible for monarch invalidation
+    if (old_piece.typ == MONARCH) {
+      // printf("invalidating monarch\n");
+      board->monarchs[old_piece.color] = 0; // lose rest of monarch bits because the piece becomes invalid
+    }
+
   }
   // printf("finished set piece at %d\n", square_to_index(sq));
 }
