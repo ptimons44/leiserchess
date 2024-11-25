@@ -130,18 +130,18 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
 
         if (rnk != 7) {
           if (fil != 7) {
-            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, EAST);
+            valid_moves[n_valid_moves++] = make_ordinal(NORTH, EAST);
           }
           if (fil != 0) {
-            valid_moves[n_valid_moves++] = make_ordinal(NORTH, EAST);
+            valid_moves[n_valid_moves++] = make_ordinal(NORTH, WEST);
           }
         } 
         if (rnk != 0) {
           if (fil != 7) {
-            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, WEST);
+            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, EAST);
           }
           if (fil != 0) {
-            valid_moves[n_valid_moves++] = make_ordinal(NORTH, WEST);
+            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, WEST);
           }
         } 
 
@@ -168,16 +168,16 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
         //     cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)};
 
         if (rnk < 6) {
-          cardinals[n_cardinals++] = cardinal_of_rank_dir(EAST);
+          cardinals[n_cardinals++] = cardinal_of_file_dir(NORTH);
         }
         if (rnk > 1) {
-          cardinals[n_cardinals++] = cardinal_of_rank_dir(WEST);
-        }
-        if (fil < 6) {
           cardinals[n_cardinals++] = cardinal_of_file_dir(SOUTH);
         }
+        if (fil < 6) {
+          cardinals[n_cardinals++] = cardinal_of_rank_dir(EAST);
+        }
         if (fil > 1) {
-          cardinals[n_cardinals++] = cardinal_of_file_dir(NORTH);
+          cardinals[n_cardinals++] = cardinal_of_rank_dir(WEST);
         }
 
 
@@ -276,6 +276,19 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   square_t from_sq = mv.from_sq;
   square_t to_sq = mv.to_sq;
   rot_t rot = mv.rot;
+  // char buf[MAX_CHARS_IN_MOVE];
+  // square_to_str(from_sq, buf, MAX_CHARS_IN_MOVE);
+  // printf("from sq: %s\n", buf);
+  // printf("from sq index: %d\n", square_to_index(from_sq));
+  // printf("fil of from sq: %d\n", fil_of(from_sq));
+  // printf("rank of from sq: %d\n", rnk_of(from_sq));
+  // square_to_str(to_sq, buf, MAX_CHARS_IN_MOVE);
+  // printf("to sq: %s\n", buf);
+  // printf("to sq index: %d\n", square_to_index(to_sq));
+  // printf("fil of to sq: %d\n", fil_of(to_sq));
+  // printf("rank of to sq: %d\n", rnk_of(to_sq));
+  // // rot_to_str(rot, buf, MAX_CHARS_IN_MOVE);
+  // printf("rot: %d\n", mv.rot);
 
   VERBOSE_LOG(1, "move_piece 2:\n");
   VERBOSE_LOG_SQUARE(1, "from_sq: %s\n", from_sq);
@@ -327,6 +340,10 @@ void execute_turn(position_t* old, position_t* out, move_t mv,
 
   // move phase 1 - moving a piece
   move_piece(old, out, mv);
+  // display(old);
+  // display(out);
+  // printf("OLD POSITION: %lx\n", old->board.pieces);
+  // printf("NEW POSITION: %lx\n", out->board.pieces);
 
   // move phase 2 - shooting the laser (s)
   square_t victim_sq = fire_laser(out, color_to_move_of(old));
@@ -381,6 +398,7 @@ static uint64_t perft_search(position_t* p, int depth, int ply) {
     // #ifdef DEBUG
     //   printf("perft_search: %s\n", buf);
     // #endif
+    // printf("perft_search: %s\n", buf);
 
     execute_turn(p, &np, mv, false);
 

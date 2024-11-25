@@ -14,7 +14,7 @@ square_t square_of(coord_t fil, coord_t rnk) {
 }
 
 coord_t fil_of(square_t sq) {
-  coord_t fil = sq.val / 8;
+  coord_t fil = sq.val % 8;
   DEBUG_LOG(1, "File of square %d is %d\n", sq.val, fil);
   return fil;
 }
@@ -63,10 +63,10 @@ bool cardinal_dir_eq(cardinal_dir_t a, cardinal_dir_t b) {
 }
 
 // helpers for determining offset when taking a step in a direction
-int get_file_offset(file_dir_t dir) { return (dir.is_north) ? 1 : -1; }
+int get_file_offset(file_dir_t dir) { return (dir.is_north) ? -ARR_WIDTH : ARR_WIDTH; }
 
 int get_rank_offset(rank_dir_t dir) {
-  return (dir.is_east) ? ARR_WIDTH : -ARR_WIDTH;
+  return (dir.is_east) ? 1 : -1;
 }
 
 square_t take_cardinal_step(square_t sq, cardinal_dir_t step_dir) {

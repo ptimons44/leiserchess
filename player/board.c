@@ -88,6 +88,7 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   // check if empty piece
   if (!(board->pieces & PIECE_MASK(sq))) {
     piece.typ = EMPTY;
+    piece.color = 0;
     return piece;
   }
   
@@ -104,8 +105,6 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
 }
 
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
-  printf("set piece %d at %d\n", piece.typ, square_to_index(sq));
-  printf("old piece typ %d coloe %d\n", get_piece_at(board, sq).typ, get_piece_at(board, sq).color);
   board->zob_key = toggle_piece(
       toggle_piece(board->zob_key, sq, get_piece_at(board, sq)), sq, piece);
 
@@ -117,7 +116,7 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
     board->u ^= ((mask & board->u) ^ (((uint64_t) piece.pawn_ori.rank_component.is_east) << OFFSET(sq)));
   }
   else if (piece.typ == MONARCH) {
-    board->monarchs[piece.color] = square_to_index(sq);
+    board->monarchs[piece.color] = 0x40 | square_to_index(sq);
     uint64_t u, v;
     if (piece.monarch_ori.is_file_dir) {
       // N or S
@@ -172,8 +171,8 @@ uint64_t recompute_zob(const board_t* board) {
   uint64_t recomputed_key = 0;
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      // square_t sq = square_of(fil, rnk);
-      square_t sq = (square_t){.val = fil * BOARD_WIDTH + rnk};
+      square_t sq = square_of(fil, rnk);
+      // square_t sq = (square_t){.val = fil * BOARD_WIDTH + rnk};
       recomputed_key =
           toggle_piece(recomputed_key, sq, get_piece_at(board, sq));
     }
@@ -212,6 +211,31 @@ laser_t get_laser_origin(const board_t* board, color_t c) {
 
 void step_laser(const board_t* board, laser_t* laser) {
   if (laser->is_hit || square_eq(laser->sq, INVALID_SQUARE)) return;
+  
+  // check that the laser is still on the board
+  if (laser->beam_dir.is_file_dir) {
+    // N or S
+    if (laser->beam_dir.file_dir.is_north && (rnk_of(laser->sq) == 7)) {
+      laser->sq = INVALID_SQUARE;
+      return;
+    }
+    if (!laser->beam_dir.file_dir.is_north && (rnk_of(laser->sq) == 0)) {
+      laser->sq = INVALID_SQUARE;
+      return;
+    }
+  }
+  else {
+    // E or W
+    if (laser->beam_dir.rank_dir.is_east && (fil_of(laser->sq) == 7)) {
+      laser->sq = INVALID_SQUARE;
+      return;
+    }
+    if (!laser->beam_dir.rank_dir.is_east && (fil_of(laser->sq) == 0)) {
+      laser->sq = INVALID_SQUARE;
+      return;
+    }
+  }
+
   laser->sq = take_cardinal_step(laser->sq, laser->beam_dir);
   piece_t piece = get_piece_at(board, laser->sq);
   switch (piece.typ) {
