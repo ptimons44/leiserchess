@@ -7,44 +7,51 @@
 #include "util.h"
 
 square_t square_of(coord_t fil, coord_t rnk) {
-  square_t s = {ARR_WIDTH * (FIL_ORIGIN + fil) + RNK_ORIGIN + rnk};
+  square_t s = {.rank = rnk, .file = fil, .is_invalid = 0};
   DEBUG_LOG(1, "Square of (file %d, rank %d) is %d\n", fil, rnk, s);
   check_square(s);
   return s;
 }
 
 coord_t fil_of(square_t sq) {
-  coord_t fil = sq.val / ARR_WIDTH - FIL_ORIGIN;
-  DEBUG_LOG(1, "File of square %d is %d\n", sq.val, fil);
-  return fil;
+  // DEBUG_LOG(1, "File of square %d is %d\n", sq.val, fil);
+  return sq.file;
 }
 
 coord_t rnk_of(square_t sq) {
-  coord_t rnk = sq.val % ARR_WIDTH - RNK_ORIGIN;
-  DEBUG_LOG(1, "Rank of square %d is %d\n", sq.val, rnk);
-  return rnk;
+  // DEBUG_LOG(1, "Rank of square %d is %d\n", sq.val, rnk);
+  return sq.rank;
 }
 
-bool square_eq(square_t a, square_t b) { return a.val == b.val; }
+bool square_eq(square_t a, square_t b) {
+  return a.file == b.file && a.rank == b.rank && a.is_invalid == b.is_invalid;
+}
 
 // converts a square to string notation, returns number of characters printed
 int square_to_str(square_t sq, char* buf, size_t bufsize) {
   return snprintf(buf, bufsize, "%c%d", 'a' + fil_of(sq), rnk_of(sq));
 }
 
-int square_to_index(square_t sq) { return sq.val; }
+int square_to_index(square_t sq) {
+  return ARR_WIDTH * (FIL_ORIGIN + sq.file) + RNK_ORIGIN + sq.rank;
+}
 
 square_t get_midpoint(square_t a, square_t b) {
-  return (square_t){.val = (a.val + b.val) / 2};
+  return (square_t){.rank = (a.rank + b.rank) / 2,
+                    .file = (a.file + b.file) / 2,
+                    .is_invalid = 0};
 }
 
 void check_square(square_t sq) {
-  tbassert(sq.val < ARR_SIZE && sq.val >= 0, "sq: %d\n", sq.val);
+  tbassert(sq.file < BOARD_WIDTH && sq.file >= 0, "sq file: %d\n", sq.file);
+  tbassert(sq.rank < BOARD_WIDTH && sq.rank >= 0, "sq rank: %d\n", sq.rank);
   MARK_USED(sq);
 }
 
 void check_valid_square(square_t sq) {
-  tbassert(sq.val < ARR_SIZE && sq.val > 0, "sq: %d\n", sq.val);
+  tbassert(!sq.is_invalid, "sq is_invalid: %d\n", sq.is_invalid);
+  tbassert(sq.file < BOARD_WIDTH && sq.file >= 0, "sq file: %d\n", sq.file);
+  tbassert(sq.rank < BOARD_WIDTH && sq.rank >= 0, "sq rank: %d\n", sq.rank);
   MARK_USED(sq);
 }
 
@@ -65,14 +72,24 @@ bool cardinal_dir_eq(cardinal_dir_t a, cardinal_dir_t b) {
 // helpers for determining offset when taking a step in a direction
 int get_file_offset(file_dir_t dir) { return (dir.is_north) ? 1 : -1; }
 
-int get_rank_offset(rank_dir_t dir) {
-  return (dir.is_east) ? ARR_WIDTH : -ARR_WIDTH;
-}
+int get_rank_offset(rank_dir_t dir) { return (dir.is_east) ? 1 : -1; }
 
 square_t take_cardinal_step(square_t sq, cardinal_dir_t step_dir) {
-  return (square_t){.val = sq.val + ((step_dir.is_file_dir)
-                                         ? get_file_offset(step_dir.file_dir)
-                                         : get_rank_offset(step_dir.rank_dir))};
+  if ((step_dir.is_file_dir &&
+       (sq.file + get_file_offset(step_dir.file_dir) < 0 ||
+        sq.file + get_file_offset(step_dir.file_dir) >= BOARD_WIDTH)) ||
+      (!step_dir.is_file_dir &&
+       (sq.rank + get_rank_offset(step_dir.rank_dir) < 0 ||
+        sq.rank + get_rank_offset(step_dir.rank_dir) >= BOARD_WIDTH))) {
+    return INVALID_SQUARE;
+  }
+
+  return (square_t){
+      .file = sq.file +
+              (step_dir.is_file_dir ? get_file_offset(step_dir.file_dir) : 0),
+      .rank = sq.rank +
+              (step_dir.is_file_dir ? 0 : get_rank_offset(step_dir.rank_dir)),
+      .is_invalid = 0};
 }
 
 // helpers for rotating directions
@@ -116,8 +133,15 @@ bool ordinal_dir_eq(ordinal_dir_t a, ordinal_dir_t b) {
 }
 
 square_t take_ordinal_step(square_t sq, ordinal_dir_t step_dir) {
-  return (square_t){.val = sq.val + get_file_offset(step_dir.file_component) +
-                           get_rank_offset(step_dir.rank_component)};
+  if (sq.rank + get_rank_offset(step_dir.rank_component) < 0 ||
+      sq.rank + get_rank_offset(step_dir.rank_component) >= BOARD_WIDTH ||
+      sq.file + get_file_offset(step_dir.file_component) < 0 ||
+      sq.file + get_file_offset(step_dir.file_component) >= BOARD_WIDTH) {
+    return INVALID_SQUARE;
+  }
+  return (square_t){.file = sq.file + get_file_offset(step_dir.file_component),
+                    .rank = sq.rank + get_rank_offset(step_dir.rank_component),
+                    .is_invalid = 0};
 }
 
 ordinal_dir_t rotate_ordinal(ordinal_dir_t dir, rot_t rot) {

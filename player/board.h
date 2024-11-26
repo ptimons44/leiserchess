@@ -24,9 +24,9 @@
 typedef enum { EMPTY, PAWN, MONARCH, INVALID } ptype_t;
 typedef enum { WHITE = 0, BLACK = 1 } color_t;
 
-typedef struct {
-  color_t color;
-  ptype_t typ;
+typedef struct __attribute__((__packed__)) {
+  color_t color: 1;
+  ptype_t typ: 2;
   union {
     ordinal_dir_t pawn_ori;
     cardinal_dir_t monarch_ori;
@@ -43,14 +43,14 @@ typedef struct {
 
 typedef struct {
   piece_t pieces[ARR_SIZE];
-  color_t color_to_move;
+  color_t color_to_move: 1;
   uint64_t zob_key;
 } board_t;
 
-typedef struct {
+typedef struct __attribute__((__packed__)) {
   square_t sq;
+  bool is_hit: 1;
   cardinal_dir_t beam_dir;
-  bool is_hit;
 } laser_t;
 
 board_t init_board();
