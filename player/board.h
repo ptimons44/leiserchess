@@ -24,9 +24,9 @@
 typedef enum { EMPTY, PAWN, MONARCH, INVALID } ptype_t;
 typedef enum { WHITE = 0, BLACK = 1 } color_t;
 
-typedef struct {
-  color_t color;
-  ptype_t typ;
+typedef struct __attribute__((__packed__)) {
+  color_t color: 1;
+  ptype_t typ: 2;
   union {
     ordinal_dir_t pawn_ori;
     cardinal_dir_t monarch_ori;
@@ -64,7 +64,7 @@ typedef uint64_t direction_t;
 // only 32 valid positions for each piece
 typedef struct {
   uint64_t zob_key;
-  color_t color_to_move;
+  color_t color_to_move: 1;
 
   // pawns only
   uint64_t pieces;
@@ -92,10 +92,10 @@ typedef enum monarch_direction monarch_direction_t;
 monarch_direction_t get_monarch_dir(const board_t* board, color_t c);
 monarch_state_t get_monarch_state(const board_t* board, color_t c);
 
-typedef struct {
+typedef struct __attribute__((__packed__)) {
   square_t sq;
+  bool is_hit: 1;
   cardinal_dir_t beam_dir;
-  bool is_hit;
 } laser_t;
 
 board_t init_board();
