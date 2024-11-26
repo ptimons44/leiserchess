@@ -55,6 +55,10 @@ square_t get_monarch(const board_t* board, color_t c) {
 }
 
 piece_t get_piece_at(const board_t* board, square_t sq) {
+  if (square_eq(sq, INVALID_SQUARE)) {
+    return (piece_t){.typ = INVALID};
+  }
+  
   // printf("get piece at %d\n", square_to_index(sq));
   // return board->pieces[square_to_index(sq)];
   piece_t piece;
