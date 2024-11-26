@@ -5,7 +5,7 @@
 
 // The current representation of a square is just the index into the padded
 // board representation
-typedef struct {
+typedef struct __attribute__((__packed__)) {
   uint32_t val; // TODO: change to uint8_t
 } square_t;
 
@@ -13,30 +13,31 @@ typedef int coord_t;
 
 // square_t may represent an invalid board coordinate. For example, if a
 // function that finds the position of a monarch finds that there is no monarch
-#define INVALID_SQUARE ((square_t){.val = 0xFFFFFFFF}) // TODO: ensure definition is consistent with square_t
+#define INVALID_SQUARE ((square_t){.val = 0})
 
 // Directions on the board are represented as a composition of directions that
 // run along files (called NORTH and SOUTH) and directions that run along ranks
 // (called EAST and WEST). The cardinal directions are parallel to the sides of
 // the board (e.g. monarch orientation) while the ordinal directions are at a 45
 // degree angle (e.g. pawn orientation).
-typedef struct {
-  bool is_north;
+typedef struct __attribute__((__packed__)) {
+  bool is_north : 1;
 } file_dir_t;
 
-typedef struct {
-  bool is_east;
+typedef struct __attribute__((__packed__)) {
+  bool is_east : 1;
 } rank_dir_t;
 
-typedef struct {
-  bool is_file_dir;
-  union {
+typedef struct __attribute__((__packed__)) {
+  bool is_file_dir : 1;
+  union {  // removing the union will allow us to compress this to 1 byte
+           // instead of 2
     file_dir_t file_dir;
     rank_dir_t rank_dir;
   };
 } cardinal_dir_t;
 
-typedef struct {
+typedef struct __attribute__((__packed__)) {
   file_dir_t file_component;
   rank_dir_t rank_component;
 } ordinal_dir_t;
@@ -47,8 +48,8 @@ typedef struct {
 #define WEST ((rank_dir_t){.is_east = false})
 
 #define NUM_DIR 4
-
-typedef enum { NO_ROT, RIGHT, UTURN, LEFT, NUM_ROT } rot_t;
+#define NUM_ROT 4
+typedef enum { NO_ROT, RIGHT, UTURN, LEFT } rot_t;
 
 square_t square_of(coord_t fil, coord_t rnk);
 coord_t fil_of(square_t sq);

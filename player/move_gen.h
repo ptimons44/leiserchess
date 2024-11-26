@@ -22,9 +22,10 @@
 // Board
 // -----------------------------------------------------------------------------
 
-typedef struct {
-  ptype_t typ;
-  rot_t rot;
+
+typedef struct __attribute__((packed)) {
+  ptype_t typ : 2;
+  rot_t rot : 2;
   square_t from_sq;
   square_t to_sq;
 } move_t;
