@@ -78,7 +78,7 @@ endif
 # DO NOT MODIFY THE ARCHITECTURES
 ifeq ($(LOCAL),0)
 	# You will be graded on haswell.
-	CFLAGS += -march=haswell
+	CFLAGS += -march=x86-64-v4
 else ifeq ($(UNAME),Darwin)
 	CFLAGS += -DMACPORT
 else

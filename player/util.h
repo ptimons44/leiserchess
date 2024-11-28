@@ -51,18 +51,18 @@
     move_to_str((move), buf, MAX_CHARS_IN_MOVE); \
     DEBUG_LOG((level), (format), buf);           \
   } while (0))
-#define VERBOSE_LOG_ROT(level, format, rot)                              \
-  WHEN_DEBUG_VERBOSE((do {                                               \
-    char* rot_strings[] =                                                \
-        {[NO_ROT] : "none", [RIGHT] : "R", [UTURN] : "U", [LEFT] : "L"}; \
-    tbassert((rot) < NO_ROT || (rot) >= NUM_ROT, "rot out of range");    \
-    DEBUG_LOG((level), (format), rot_strings[(rot)]);                    \
-  } while (0)))
+#define ROT_STRINGS {"none", "R", "U", "L"}
+#define VERBOSE_LOG_ROT(level, format, rot)                           \
+  WHEN_DEBUG_VERBOSE(do {                                             \
+    char* rot_strings[] = ROT_STRINGS;                                \
+    tbassert((rot) < NO_ROT || (rot) >= NUM_ROT, "rot out of range"); \
+    DEBUG_LOG((level), (format), rot_strings[(rot)]);                 \
+  } while (0))
 #define VERBOSE_LOG_POSITION(level, header, p) \
-  WHEN_DEBUG_VERBOSE((do {                     \
+  WHEN_DEBUG_VERBOSE(do {                      \
     DEBUG_LOG((level), (header));              \
     display((p));                              \
-  } while (0)))
+  } while (0))
 #define VERBOSE_LOG_MOVE_ARR(level, header, moves, move_count)   \
   WHEN_DEBUG_VERBOSE(do {                                        \
     DEBUG_LOG((level), (header));                                \
@@ -72,7 +72,7 @@
       DEBUG_LOG((level), "%s ", buf);                            \
     }                                                            \
     DEBUG_LOG((level), "\n");                                    \
-  })
+  } while (0))
 
 #if MACPORT
 #include "./fasttime.h"
