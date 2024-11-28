@@ -6,8 +6,8 @@ verbose = true
 
 player = player_1
 invoke = ../player/leiserchess
-fis = 10 1
+fis = 1 .1
 
 player = player_2
-invoke = ../player/leiserchess
-fis = 10 1
+invoke = ../bin/leiserchess_ac74c87
+fis = 1 .1
