@@ -112,6 +112,10 @@ square_t fire_laser(const position_t* p, color_t c) {
 #define S_OFFSET 8  // use when right shifting
 #define W_OFFSET 1 // use when left shifting
 
+// can move N and can move S are implicitly defined due to bit over/underflow
+#define CAN_MOVE_E 0xFEFEFEFEFEFEFEFE
+#define CAN_MOVE_W 0x7F7F7F7F7F7F7F7F
+
 // Generate all moves from position p.  Returns number of moves.
 //
 // https://www.chessprogramming.org/Move_Generation
@@ -121,10 +125,10 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
   int move_count = 0;
 
   uint64_t pieces_to_move = p->board.pieces & ((color_to_move)? p->board.colors : ~p->board.colors);
-  // uint64_t can_move_NW = ((pieces_to_move<<NW_OFFSET) & (~p->board.pieces))>>NW_OFFSET;
-  uint64_t can_move_NE = ((pieces_to_move<<NE_OFFSET) & (~p->board.pieces))>>NE_OFFSET;
-  // uint64_t can_move_SW = ((pieces_to_move<<SW_OFFSET) & (~p->board.pieces))>>SW_OFFSET;
-  // uint64_t can_move_SE = ((pieces_to_move<<SE_OFFSET) & (~p->board.pieces))>>SE_OFFSET;
+  uint64_t can_move_NW = (((pieces_to_move&CAN_MOVE_W)<<NW_OFFSET) & (~p->board.pieces))>>NW_OFFSET;
+  uint64_t can_move_NE = (((pieces_to_move&CAN_MOVE_E)<<NE_OFFSET) & (~p->board.pieces))>>NE_OFFSET;
+  uint64_t can_move_SW = (((pieces_to_move&CAN_MOVE_W)>>SW_OFFSET) & (~p->board.pieces))<<SW_OFFSET;
+  uint64_t can_move_SE = (((pieces_to_move&CAN_MOVE_E)>>SE_OFFSET) & (~p->board.pieces))<<SE_OFFSET;
 
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
@@ -133,21 +137,21 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
           move_of(NO_ROT, square_of(fil, rnk), square_of(fil + 1, rnk + 1))
         );
       }
-      // if (can_move_NW>>(OFFSET(square_of(fil, rnk))) & 1) {
-      //   sortable_move_list[move_count++] = make_sortable(
-      //     move_of(NO_ROT, square_of(fil, rnk), square_of(fil - 1, rnk + 1))
-      //   );
-      // }
-      // if (can_move_SE>>(OFFSET(square_of(fil, rnk))) & 1) {
-      //   sortable_move_list[move_count++] = make_sortable(
-      //     move_of(NO_ROT, square_of(fil, rnk), square_of(fil + 1, rnk - 1))
-      //   );
-      // }
-      // if (can_move_SW>>(OFFSET(square_of(fil, rnk))) & 1) {
-      //   sortable_move_list[move_count++] = make_sortable(
-      //     move_of(NO_ROT, square_of(fil, rnk), square_of(fil - 1, rnk - 1))
-      //   );
-      // }
+      if (can_move_NW>>(OFFSET(square_of(fil, rnk))) & 1) {
+        sortable_move_list[move_count++] = make_sortable(
+          move_of(NO_ROT, square_of(fil, rnk), square_of(fil - 1, rnk + 1))
+        );
+      }
+      if (can_move_SE>>(OFFSET(square_of(fil, rnk))) & 1) {
+        sortable_move_list[move_count++] = make_sortable(
+          move_of(NO_ROT, square_of(fil, rnk), square_of(fil + 1, rnk - 1))
+        );
+      }
+      if (can_move_SW>>(OFFSET(square_of(fil, rnk))) & 1) {
+        sortable_move_list[move_count++] = make_sortable(
+          move_of(NO_ROT, square_of(fil, rnk), square_of(fil - 1, rnk - 1))
+        );
+      }
     }
   }
      
@@ -289,7 +293,7 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
   //   sortable_move_list[move_count++] = make_sortable(mv);
   // }
 
-  VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list,
+  VERBOSE_LOG_MOVE_ARR(3, "\nGenerated moves: ", sortable_move_list,
                        move_count);
   return move_count;
 }
@@ -331,7 +335,7 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   tbassert(!move_eq(mv, NULL_MOVE), "mv was zero.\n");
   VERBOSE_LOG_MOVE(1, "move_piece: %s\n", mv);
   check_board_zob(&old->board);
-  VERBOSE_LOG_POSITION(1, "Before:\n", old);
+  VERBOSE_LOG_POSITION(2, "Before:\n", old);
 
   square_t from_sq = mv.from_sq;
   square_t to_sq = mv.to_sq;
@@ -350,17 +354,16 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   // // rot_to_str(rot, buf, MAX_CHARS_IN_MOVE);
   // printf("rot: %d\n", mv.rot);
 
-  VERBOSE_LOG(1, "move_piece 2:\n");
-  VERBOSE_LOG_SQUARE(1, "from_sq: %s\n", from_sq);
-  VERBOSE_LOG_SQUARE(1, "to_sq: %s\n", to_sq);
-  VERBOSE_LOG_ROT(1, "rot: %s\n", rot);
+  VERBOSE_LOG(2, "move_piece 2:\n");
+  VERBOSE_LOG_SQUARE(2, "from_sq: %s\n", from_sq);
+  VERBOSE_LOG_SQUARE(2, "to_sq: %s\n", to_sq);
+  VERBOSE_LOG_ROT(2, "rot: %s\n", rot);
 
   *out = *old;
 
   out->history = old;
   out->last_move = mv;
   out->victims.count = 0;
-
   check_valid_square(from_sq);
   check_valid_square(to_sq);
 
@@ -390,7 +393,7 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   out->ply++;
 
   check_board_zob(&out->board);
-  VERBOSE_LOG_POSITION(1, "After:\n", out);
+  VERBOSE_LOG_POSITION(2, "After:\n", out);
 }
 
 // returns victim pieces (does not mark position as actually played)

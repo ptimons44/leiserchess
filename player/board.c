@@ -8,7 +8,8 @@
 #define PIECE_MASK(sq) (1UL << OFFSET(sq))
 
 board_t init_board() {
-  // printf("started init\n");
+  printf("started init\n");
+  printf("debug level %d\n", DEBUG_LOG_THRESH);
   board_t result = (board_t){.color_to_move = WHITE, .zob_key = 0, .monarchs = {0x00, 0x00}};
 
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {

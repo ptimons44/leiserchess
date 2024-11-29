@@ -70,7 +70,9 @@
 #define VERBOSE_LOG_POSITION(level, header, p) \
   WHEN_DEBUG_VERBOSE(do {                      \
     DEBUG_LOG((level), (header));              \
-    display((p));                              \
+    if(level >= DEBUG_LOG_THRESH) {             \
+      display((p));                            \
+    }                             \
   } while (0))
 #define VERBOSE_LOG_MOVE_ARR(level, header, moves, move_count)   \
   WHEN_DEBUG_VERBOSE(do {                                        \
