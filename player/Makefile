@@ -16,6 +16,7 @@ LOCAL := 0
 DEBUG := 0
 FLTO := 0
 VERBOSE := 0
+VERBOSITY_LEVEL := 3 # 1 is most verbose, 3 is least verbose
 DETERMINISTIC := 0 # deterministic behavior
 NO_RAND := 0 # gets rid of non-deterministic random number generation
 NO_TT := 0 # gets rid of transposition table if 0
@@ -65,6 +66,8 @@ ifeq ($(DEBUG),1)
 else
 	CFLAGS += -O3 -DNDEBUG
 endif
+
+CFLAGS += -DVERBOSITY_LEVEL=$(VERBOSITY_LEVEL)
 
 ifeq ($(FLTO),1)
 	CFLAGS += -flto
