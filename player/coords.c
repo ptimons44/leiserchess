@@ -131,9 +131,7 @@ square_t take_ordinal_step(square_t sq, ordinal_dir_t step_dir) {
     return INVALID_SQUARE;
   }
 
-  return (square_t){.val = sq.val + get_file_offset(step_dir.file_component) +
-                           get_rank_offset(step_dir.rank_component),
-                    .is_invalid = 0};
+  return (square_t){.val = new_val, .is_invalid = 0};
 }
 
 ordinal_dir_t rotate_ordinal(ordinal_dir_t dir, rot_t rot) {

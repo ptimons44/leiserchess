@@ -31,6 +31,7 @@ typedef struct __attribute__((__packed__)) {
 
 typedef struct __attribute__((__packed__)) {
   bool is_file_dir : 1;
+
   union {  // removing the union will allow us to compress this to 1 byte
            // instead of 2
     file_dir_t file_dir;
