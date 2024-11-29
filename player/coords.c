@@ -7,7 +7,7 @@
 #include "util.h"
 
 square_t square_of(coord_t fil, coord_t rnk) {
-  square_t s = {.val = ((8 * (7-rnk)) + fil)};
+  square_t s = {.val = ((8 * (7 - rnk)) + fil)};
   DEBUG_LOG(1, "Square of (file %d, rank %d) is %d\n", fil, rnk, s);
   check_square(s);
   return s;
@@ -26,7 +26,7 @@ coord_t rnk_of(square_t sq) {
 }
 
 bool square_eq(square_t a, square_t b) {
-  return a.file == b.file && a.rank == b.rank && a.is_invalid == b.is_invalid;
+  return a.val == b.val && a.is_invalid == b.is_invalid;
 }
 
 // converts a square to string notation, returns number of characters printed
@@ -34,24 +34,19 @@ int square_to_str(square_t sq, char* buf, size_t bufsize) {
   return snprintf(buf, bufsize, "%c%d", 'a' + fil_of(sq), rnk_of(sq));
 }
 
-int square_to_index(square_t sq) {
-  return ARR_WIDTH * (FIL_ORIGIN + sq.file) + RNK_ORIGIN + sq.rank;
-}
+int square_to_index(square_t sq) { return sq.val; }
 
 square_t get_midpoint(square_t a, square_t b) {
-  return (square_t){.rank = (a.rank + b.rank) / 2,
-                    .file = (a.file + b.file) / 2,
-                    .is_invalid = 0};
+  return (square_t){.val = (a.val + b.val) / 2, .is_invalid = 0};
 }
 
 void check_square(square_t sq) {
-  tbassert(sq.file < BOARD_WIDTH && sq.file >= 0, "sq file: %d\n", sq.file);
-  tbassert(sq.rank < BOARD_WIDTH && sq.rank >= 0, "sq rank: %d\n", sq.rank);
+  tbassert(sq.val < ARR_SIZE, "sq: %d\n", sq.val);
   MARK_USED(sq);
 }
 
 void check_valid_square(square_t sq) {
-  tbassert(sq.val < ARR_SIZE && sq.val != INVALID_SQUARE.val, "sq: %d\n", sq.val); // -1 is INVALID
+  tbassert(sq.val < ARR_SIZE && !sq.is_invalid, "sq: %d\n", sq.val);
   MARK_USED(sq);
 }
 
@@ -70,28 +65,22 @@ bool cardinal_dir_eq(cardinal_dir_t a, cardinal_dir_t b) {
 }
 
 // helpers for determining offset when taking a step in a direction
-int get_file_offset(file_dir_t dir) { return (dir.is_north) ? -ARR_WIDTH : ARR_WIDTH; }
-
-int get_rank_offset(rank_dir_t dir) {
-  return (dir.is_east) ? 1 : -1;
+int get_file_offset(file_dir_t dir) {
+  return (dir.is_north) ? -ARR_WIDTH : ARR_WIDTH;
 }
 
+int get_rank_offset(rank_dir_t dir) { return (dir.is_east) ? 1 : -1; }
+
 square_t take_cardinal_step(square_t sq, cardinal_dir_t step_dir) {
-  if ((step_dir.is_file_dir &&
-       (sq.file + get_file_offset(step_dir.file_dir) < 0 ||
-        sq.file + get_file_offset(step_dir.file_dir) >= BOARD_WIDTH)) ||
-      (!step_dir.is_file_dir &&
-       (sq.rank + get_rank_offset(step_dir.rank_dir) < 0 ||
-        sq.rank + get_rank_offset(step_dir.rank_dir) >= BOARD_WIDTH))) {
+  uint8_t new_val =
+      sq.val + (step_dir.is_file_dir ? get_file_offset(step_dir.file_dir)
+                                     : get_rank_offset(step_dir.rank_dir));
+
+  if (new_val < 0 || new_val >= ARR_SIZE) {
     return INVALID_SQUARE;
   }
 
-  return (square_t){
-      .file = sq.file +
-              (step_dir.is_file_dir ? get_file_offset(step_dir.file_dir) : 0),
-      .rank = sq.rank +
-              (step_dir.is_file_dir ? 0 : get_rank_offset(step_dir.rank_dir)),
-      .is_invalid = 0};
+  return (square_t){.val = new_val, .is_invalid = 0};
 }
 
 // helpers for rotating directions
@@ -135,14 +124,15 @@ bool ordinal_dir_eq(ordinal_dir_t a, ordinal_dir_t b) {
 }
 
 square_t take_ordinal_step(square_t sq, ordinal_dir_t step_dir) {
-  if (sq.rank + get_rank_offset(step_dir.rank_component) < 0 ||
-      sq.rank + get_rank_offset(step_dir.rank_component) >= BOARD_WIDTH ||
-      sq.file + get_file_offset(step_dir.file_component) < 0 ||
-      sq.file + get_file_offset(step_dir.file_component) >= BOARD_WIDTH) {
+  uint8_t new_val = sq.val + get_file_offset(step_dir.file_component) +
+                    get_rank_offset(step_dir.rank_component);
+
+  if (new_val < 0 || new_val >= ARR_SIZE) {
     return INVALID_SQUARE;
   }
-  return (square_t){.file = sq.file + get_file_offset(step_dir.file_component),
-                    .rank = sq.rank + get_rank_offset(step_dir.rank_component),
+
+  return (square_t){.val = sq.val + get_file_offset(step_dir.file_component) +
+                           get_rank_offset(step_dir.rank_component),
                     .is_invalid = 0};
 }
 
