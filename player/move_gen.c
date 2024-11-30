@@ -100,6 +100,52 @@ square_t fire_laser(const position_t* p, color_t c) {
   return laser.sq;
 }
 
+
+#define NW_OFFSET 9 // use when left shifting
+#define NE_OFFSET 7 // use when left shifting
+#define SW_OFFSET 7 // use when right shifting
+#define SE_OFFSET 9 // use when right shifting
+
+#define N_OFFSET 8  // use when left shifting
+#define E_OFFSET 1 // use when right shifting
+#define S_OFFSET 8  // use when right shifting
+#define W_OFFSET 1 // use when left shifting
+
+#define N_JUMP_OFFSET 16
+#define E_JUMP_OFFSET 2
+#define S_JUMP_OFFSET 16
+#define W_JUMP_OFFSET 2
+
+// can move N and can move S are implicitly defined due to bit over/underflow
+#define CAN_MOVE_E 0xFEFEFEFEFEFEFEFE
+#define CAN_MOVE_W 0x7F7F7F7F7F7F7F7F
+
+// only used for jump checking
+#define CAN_JUMP_N 0x0000FFFFFFFFFFFF
+#define CAN_JUMP_S 0xFFFFFFFFFFFF0000
+
+// only used for monarchs
+#define CAN_MOVE_NW 0x005F5F5F5F5F5F5F
+#define CAN_MOVE_NE 0x00FEFEFEFEFEFEFE
+#define CAN_MOVE_SW 0x5F5F5F5F5F5F5F00
+#define CAN_MOVE_SE 0xFEFEFEFEFEFEFE00
+
+
+#define CONDITIONALLY_ADD_MOVE(direction, fil_offset, rnk_offset) \
+    if ((can_move_##direction >> OFFSET(square_of(fil, rnk))) & 1) { \
+        sortable_move_list[move_count++] = make_sortable( \
+            move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset))) \
+        ); \
+    }
+
+// add monarch on monarch checking
+#define CONDITIONALLY_ADD_MONARCH_MOVE(direction, direction_offset, fil_offset, rnk_offset) \
+  if ((CAN_MOVE_##direction >> OFFSET(monarch_sq)) & (((~p->board.pieces)>>(OFFSET(monarch_sq) + direction_offset))&1)) { \
+          sortable_move_list[move_count++] = make_sortable( \
+              move_of(NO_ROT, monarch_sq, square_of(fil_of(monarch_sq) + (fil_offset), rnk_of(monarch_sq) + (rnk_offset))) \
+          ); \
+      }
+
 // Generate all moves from position p.  Returns number of moves.
 //
 // https://www.chessprogramming.org/Move_Generation
@@ -108,124 +154,38 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
 
   int move_count = 0;
 
+  // diagonal slides
+  uint64_t pieces_to_move = p->board.pieces & ((color_to_move)? p->board.colors : ~p->board.colors);
+  uint64_t can_move_NW = (((pieces_to_move&CAN_MOVE_W)<<NW_OFFSET) & (~p->board.pieces))>>NW_OFFSET;
+  uint64_t can_move_NE = (((pieces_to_move&CAN_MOVE_E)<<NE_OFFSET) & (~p->board.pieces))>>NE_OFFSET;
+  uint64_t can_move_SW = (((pieces_to_move&CAN_MOVE_W)>>SW_OFFSET) & (~p->board.pieces))<<SW_OFFSET;
+  uint64_t can_move_SE = (((pieces_to_move&CAN_MOVE_E)>>SE_OFFSET) & (~p->board.pieces))<<SE_OFFSET;
+
+  // jumps
+  // uint64_t enemy_pawns = p->board.pieces ^ pieces_to_move;
+  // uint64_t can_jump_N = ((pieces_to_move&CAN_JUMP_N)<<N_OFFSET)&enemy_pawns
+  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // land on empty space
+  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // empty to N
+  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // empty to E
+  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces); // empty to W
+    
+  // loop for pawn moves
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
+      CONDITIONALLY_ADD_MOVE(NE, 1, 1);
+      CONDITIONALLY_ADD_MOVE(NW, -1, 1);
+      CONDITIONALLY_ADD_MOVE(SE, 1, -1);
+      CONDITIONALLY_ADD_MOVE(SW, -1, -1);
+
+      // jumps for pawns only
+      // CONDITIONALLY_ADD_MOVE(N, 0, 1);
+      // CONDITIONALLY_ADD_MOVE(S, 0, -1);
+      // CONDITIONALLY_ADD_MOVE(E, 1, 0);
+      // CONDITIONALLY_ADD_MOVE(W, -1, 0);
+
+      // rotations
       square_t sq = square_of(fil, rnk);
-      piece_t piece = get_piece_at(&p->board, sq);
-
-      ptype_t typ = piece.typ;
-      color_t color = piece.color;
-
-      if (typ == PAWN || typ == MONARCH) {
-        if (color != color_to_move) {  // Wrong color
-          continue;
-        }
-
-        // valid ordinal directions are condiitonal on current square
-        int n_valid_moves = 0;
-        ordinal_dir_t valid_moves[4];
-        // ordinal_dir_t valid_moves[] = {
-        //     make_ordinal(NORTH, WEST), make_ordinal(NORTH, EAST),
-        //     make_ordinal(SOUTH, EAST), make_ordinal(SOUTH, WEST)};
-
-        if (rnk != 7) {
-          if (fil != 7) {
-            valid_moves[n_valid_moves++] = make_ordinal(NORTH, EAST);
-          }
-          if (fil != 0) {
-            valid_moves[n_valid_moves++] = make_ordinal(NORTH, WEST);
-          }
-        } 
-        if (rnk != 0) {
-          if (fil != 7) {
-            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, EAST);
-          }
-          if (fil != 0) {
-            valid_moves[n_valid_moves++] = make_ordinal(SOUTH, WEST);
-          }
-        } 
-
-        for (int d = 0; d < n_valid_moves; d++) {
-          ordinal_dir_t dir = valid_moves[d];
-          square_t dest = take_ordinal_step(sq, dir);
-          if (get_piece_at(&p->board, dest).typ != EMPTY) continue;
-
-          VERBOSE_LOG_MOVE(1, "Before: %s ", move_of(NO_ROT, sq, dest));
-          tbassert(move_count < MAX_NUM_MOVES, "move_count: %d\n", move_count);
-
-          move_t mv = move_of(NO_ROT, sq, dest);
-          sortable_move_list[move_count++] = make_sortable(mv);
-
-          VERBOSE_LOG_MOVE(1, "After: %s\n",
-                           get_move(sortable_move_list[move_count - 1]));
-        }
-        
-        // valid cardinal directions are condiitonal on current square
-        int n_cardinals = 0;
-        cardinal_dir_t cardinals[4];
-        // cardinal_dir_t cardinals[] = {
-        //     cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
-        //     cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)};
-
-        if (rnk < 6) {
-          cardinals[n_cardinals++] = cardinal_of_file_dir(NORTH);
-        }
-        if (rnk > 1) {
-          cardinals[n_cardinals++] = cardinal_of_file_dir(SOUTH);
-        }
-        if (fil < 6) {
-          cardinals[n_cardinals++] = cardinal_of_rank_dir(EAST);
-        }
-        if (fil > 1) {
-          cardinals[n_cardinals++] = cardinal_of_rank_dir(WEST);
-        }
-
-
-        for (int d = 0; d < n_cardinals; d++) {
-          cardinal_dir_t dir = cardinals[d];
-          square_t victim_sq = take_cardinal_step(sq, dir);
-          if (typ != PAWN)
-            continue;  // only pawns can jump for these directions
-          if (get_piece_at(&p->board, victim_sq).typ != PAWN ||
-              get_piece_at(&p->board, victim_sq).color == color_to_move)
-            continue;  // there must be a pawn in next square
-          square_t dest =
-              take_cardinal_step(victim_sq, dir);  // jump over next square
-          // other cardinal direcitons
-          cardinal_dir_t other_cardinals[4];
-          int n_other_cardinals = 0;
-          if ((rnk < 7) && !(dir.is_file_dir && !dir.file_dir.is_north)) {
-            other_cardinals[n_other_cardinals++] = cardinal_of_file_dir(NORTH);
-          }
-          if (rnk > 0 && !(dir.is_file_dir && dir.file_dir.is_north)) {
-            other_cardinals[n_other_cardinals++] = cardinal_of_file_dir(SOUTH);
-          }
-          if (fil < 7 && !(!dir.is_file_dir && !dir.rank_dir.is_east)) {
-            other_cardinals[n_other_cardinals++] = cardinal_of_rank_dir(EAST);
-          }
-          if (fil > 0 && !(!dir.is_file_dir && dir.rank_dir.is_east)) {
-            other_cardinals[n_other_cardinals++] = cardinal_of_rank_dir(WEST);
-          }
-          bool blocked_jump = false;
-          for (int next_dir = 0; next_dir < n_other_cardinals;
-               next_dir++) {
-            square_t adjacent = take_cardinal_step(dest, other_cardinals[next_dir]);
-            if (!square_eq(adjacent, victim_sq) &&
-                get_piece_at(&p->board, adjacent).typ == PAWN &&
-                get_piece_at(&p->board, adjacent).color != color_to_move) {
-              blocked_jump = true;
-              break;
-            }
-          }
-          if (blocked_jump) {
-            continue;
-          }
-          if (get_piece_at(&p->board, dest).typ != EMPTY) continue;
-          move_t mv = move_of(NO_ROT, sq, dest);
-          sortable_move_list[move_count++] = make_sortable(mv);
-        }
-
-        // For all non-360-degree rotations (i.e., not rot==0, which is NONE)
+      if ((pieces_to_move >> OFFSET(sq)) & 1) {
         for (int rot = 1; rot < NUM_ROT; ++rot) {
           tbassert(move_count < MAX_NUM_MOVES, "move_count: %d\n", move_count);
           move_t mv = move_of((rot_t)rot, sq, sq);
