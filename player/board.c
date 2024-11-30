@@ -43,13 +43,13 @@ monarch_direction_t get_monarch_direction(const board_t* board, color_t c) {
 
 // Returns 1 if alive and 0 if dead
 monarch_state_t get_monarch_state(const board_t* board, color_t c) {
-  return (((board->monarchs[c] & MONARCH_IS_ALIVE_MASK)>>6)&1) ? ALIVE : DEAD;
+  return ((board->monarchs[c] & MONARCH_IS_ALIVE_MASK)) ? ALIVE : DEAD;
 }
 
 
 // TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
 square_t get_monarch(const board_t* board, color_t c) {
-  square_t sq = ((board->monarchs[c] & MONARCH_IS_ALIVE_MASK))
+  square_t sq = (get_monarch_state(board, c) == ALIVE)
     ? (square_t){.val = board->monarchs[c] & MONARCH_POSITION_MASK} 
     : INVALID_SQUARE;
   return sq;
@@ -60,12 +60,26 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   // return board->pieces[square_to_index(sq)];
   piece_t piece;
 
-  // check if piece is monarch
+  // Check if the piece is a pawn
+  if (board->pieces & PIECE_MASK(sq)) {
+    // piece is pawn
+    piece.typ = PAWN;
+    piece.color = (board->colors>>OFFSET(sq)) & 1;
+    piece.pawn_ori = (ordinal_dir_t){
+      .file_component = {.is_north = (board->v>>OFFSET(sq))&1}, 
+      .rank_component = {.is_east = ((board->u>>OFFSET(sq))&1)}
+      };
+    return piece;
+  }
+
+  // check if piece is monarch. 
   square_t white_monarch = get_monarch(board, WHITE);
   square_t black_monarch = get_monarch(board, BLACK);
   // printf("white monarch: %d, black monarch: %d\n", white_monarch.val, black_monarch.val);
-  if (((white_monarch.val == sq.val) && (get_monarch_state(board, WHITE) == ALIVE)) || 
-    ((black_monarch.val == sq.val) && (get_monarch_state(board, BLACK) == ALIVE))) {
+  // instead of doing get_monarch_state, we can just verify that the square is not invalid_square, since 
+  // that would be returned by the get_monarch function
+  if (sq.val != INVALID_SQUARE.val && ((white_monarch.val == sq.val) || 
+    (black_monarch.val == sq.val))) {
     piece.typ = MONARCH;
     piece.color = (white_monarch.val == sq.val)? WHITE : BLACK;
     int u = (board->u>>OFFSET(sq))&1;
@@ -88,20 +102,9 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
     return piece;
   }
   
-  // check if empty piece
-  if (!(board->pieces & PIECE_MASK(sq))) {
-    piece.typ = EMPTY;
-    piece.color = 0;
-    return piece;
-  }
-  
-  // piece is pawn
-  piece.typ = PAWN;
-  piece.color = (board->colors>>OFFSET(sq)) & 1;
-  piece.pawn_ori = (ordinal_dir_t){
-    .file_component = {.is_north = (board->v>>OFFSET(sq))&1}, 
-    .rank_component = {.is_east = ((board->u>>OFFSET(sq))&1)}
-    };
+  // else the piece is empty
+  piece.typ = EMPTY;
+  piece.color = 0;
   return piece;
 
   // ignore case when piece in INVALID since we do not use padding / sentinels
