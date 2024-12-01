@@ -92,12 +92,13 @@ float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
 // MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
 // Monarch
 float mface(position_t* p, coord_t fil, coord_t rnk) {
-  square_t sq = square_of(fil, rnk);
-  piece_t piece = get_piece_at(&p->board, sq);
+  square_t sq = square_of(fil, rnk); // COOPER NOTE: seems like this does not need to be recomputed
+  piece_t piece = get_piece_at(&p->board, sq); // COOPER NOTE: seems like this also does not need to be recomputed
   color_t c = piece.color;
   float total = 0;
-  square_t opp_sq = get_monarch(&p->board, opp_color(c));
-  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) {
+  square_t opp_sq = get_monarch(&p->board, opp_color(c)); // get the position of the monarch // COOPER NOTE: Can compute once before the call to this cuntion
+  // tbassert(opp_sq.val != INVALID_SQUARE.val, "opp_sq: %d\n", opp_sq.val);
+  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // COOPER NOTE: can just switch to an alive check. Don't need to also recompute the piece
     total += mface_pair(fil, rnk, piece, opp_sq);
   }
   return total;
@@ -124,13 +125,13 @@ float mcede_pair(coord_t fil, coord_t rnk, square_t opp_sq) {
 
 // MCEDE heuristic: penalty for ceding opp Monarch room to move.
 float mcede(position_t* p, coord_t fil, coord_t rnk) {
-  piece_t piece = get_piece_at(&p->board, square_of(fil, rnk));
+  piece_t piece = get_piece_at(&p->board, square_of(fil, rnk)); // COOPER NOTE: Do not need to recompute this
   color_t c = piece.color;
   float total = 0;
   tbassert(piece.typ == MONARCH, "piece.typ = %d\n", piece.typ);
 
-  square_t opp_sq = get_monarch(&p->board, opp_color(c));
-  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) {
+  square_t opp_sq = get_monarch(&p->board, opp_color(c)); // COOPER NOTE: Can precompute this once in monarch switch
+  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // COOPER NOTE: Deal with better alive check
     total += mcede_pair(fil, rnk, opp_sq);
   }
   return total;
@@ -306,9 +307,9 @@ score_t eval(position_t* p, bool verbose) {
 
           // Pawn Distance to MONarch heuristic: sum of harmonic distance of
           // player's pieces to their monarch
-          if (!square_eq(get_monarch(&p->board, c), INVALID_SQUARE)) {
-            float prox_bonus = h_dist(sq, get_monarch(&p->board, c));
-            update_float(&score[c][PDMON], prox_bonus);
+          if (!square_eq(get_monarch(&p->board, c), INVALID_SQUARE)) { // COOPER NOTE: if the colors monarch is still alive --> can check some other way
+            float prox_bonus = h_dist(sq, get_monarch(&p->board, c)); // COOPER NOTE: consider getting monarch just once in this pawn conditional
+            update_float(&score[c][PDMON], prox_bonus); 
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
                      color_to_str(c), sq_str);
@@ -317,8 +318,9 @@ score_t eval(position_t* p, bool verbose) {
           // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
           // player's pieces to opp monarch
           if (!square_eq(get_monarch(&p->board, opp_color(c)),
-                         INVALID_SQUARE)) {
-            float prox_bonus = h_dist(sq, get_monarch(&p->board, opp_color(c)));
+                         INVALID_SQUARE)) { // COOPER NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
+                         // COOPER NOTE: Also can just get the opposite monarch once at the top of this case.
+            float prox_bonus = h_dist(sq, get_monarch(&p->board, opp_color(c))); 
             update_float(&score[c][PDOPP], prox_bonus);
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
@@ -339,8 +341,8 @@ score_t eval(position_t* p, bool verbose) {
           int blocked_squares = 0;
           cardinal_dir_t cardinals[] = {
               cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
-              cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)};
-          for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals);
+              cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)}; // COOPER NOTE: Make this a static const or something
+          for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals); // COOPER NOTE: Pat is making a faster way of checking this to see if a pawn can jump. Consult him.
                jump_dir++) {
             square_t dest = take_cardinal_step(sq, cardinals[jump_dir]);
             for (int adjacent_dir = 0; adjacent_dir < (int)COUNT_OF(cardinals);
@@ -365,10 +367,10 @@ score_t eval(position_t* p, bool verbose) {
 
           // PBOX heuristic: number of pawns in bounding box containing both
           // monarchs
-          square_t white_monarch = get_monarch(&p->board, WHITE);
-          square_t black_monarch = get_monarch(&p->board, BLACK);
+          square_t white_monarch = get_monarch(&p->board, WHITE); // COOPER NOTE: You can get monarch once at the top
+          square_t black_monarch = get_monarch(&p->board, BLACK); // COOPER NOTE: Diddo
           if (!square_eq(white_monarch, INVALID_SQUARE) &&
-              !square_eq(black_monarch, INVALID_SQUARE)) {
+              !square_eq(black_monarch, INVALID_SQUARE)) { // COOPER NOTE: Perhaps just compute once if the monarchs are alive.
             if ((rnk_of(sq) <= rnk_of(white_monarch) ||
                  rnk_of(sq) <= rnk_of(black_monarch)) &&
                 (rnk_of(sq) >= rnk_of(white_monarch) ||
@@ -376,7 +378,7 @@ score_t eval(position_t* p, bool verbose) {
                 (fil_of(sq) <= fil_of(white_monarch) ||
                  fil_of(sq) <= fil_of(black_monarch)) &&
                 (fil_of(sq) >= fil_of(white_monarch) ||
-                 fil_of(sq) >= fil_of(black_monarch))) {
+                 fil_of(sq) >= fil_of(black_monarch))) { // COOPER NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
               update_int(&score[c][PBOX], 1);
             }
           }
