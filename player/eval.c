@@ -374,25 +374,8 @@ score_t eval(position_t* p, bool verbose) {
 
           // PBOX heuristic: number of pawns in bounding box containing both
           // monarchs
-          // int old_score = 0;
-          // square_t white_monarch = get_monarch(&p->board, WHITE);
-          // square_t black_monarch = get_monarch(&p->board, BLACK);
-          // if (!square_eq(white_monarch, INVALID_SQUARE) &&
-          //     !square_eq(black_monarch, INVALID_SQUARE)) {
-          //   if ((rnk_of(sq) <= rnk_of(white_monarch) ||
-          //        rnk_of(sq) <= rnk_of(black_monarch)) &&
-          //       (rnk_of(sq) >= rnk_of(white_monarch) ||
-          //        rnk_of(sq) >= rnk_of(black_monarch)) &&
-          //       (fil_of(sq) <= fil_of(white_monarch) ||
-          //        fil_of(sq) <= fil_of(black_monarch)) &&
-          //       (fil_of(sq) >= fil_of(white_monarch) ||
-          //        fil_of(sq) >= fil_of(black_monarch))) {
-          //     old_score += 1;
-          //   }
-          // }
           // square_t white_monarch = get_monarch(&p->board, WHITE); // COOPER NOTE: You can get monarch once at the top
           // square_t black_monarch = get_monarch(&p->board, BLACK); // COOPER NOTE: Diddo
-          // int new_score = 0;
           if (current_monarch_alive &&
               opposite_monarch_alive) { // COOPER NOTE: Perhaps just compute once if the monarchs are alive.
               coord_t sq_rnk = rnk_of(sq);
@@ -410,10 +393,8 @@ score_t eval(position_t* p, bool verbose) {
                 (sq_fil >= current_monarch_fil ||
                  sq_fil >= opposite_monarch_fil)) { // COOPER NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
               update_int(&score[c][PBOX], 1);
-              // new_score += 1;
             }
           }
-          // tbassert(old_score == new_score, "old_score should equal new_score for the PBOX heuristic");
           break;
         }
         case MONARCH: {
