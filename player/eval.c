@@ -319,41 +319,55 @@ score_t eval(position_t* p, bool verbose) {
   // BN: Only if both monarchs are alive do you need to do the MFACE and MCEDE calculations
   // BN: If one alive, just do the centrality calculation
 
+  coord_t white_rnk = -1;
+  coord_t white_fil = -1;
+
+  coord_t black_rnk = -1;
+  coord_t black_fil = -1;
+
+  float white_kface_bonus = 0;
+  float white_penalty = 0;
+  int white_centrality = 0;
+
+  float black_kface_bonus = 0;
+  float black_penalty = 0;
+  int black_centrality = 0;
+
   if (white_monarch_alive && black_monarch_alive) {
     piece_t white_monarch_piece = get_piece_at(&p->board, white_monarch);
     piece_t black_monarch_piece = get_piece_at(&p->board, black_monarch);
 
-    coord_t white_rnk = rnk_of(white_monarch); 
-    coord_t white_fil = fil_of(white_monarch); 
+    white_rnk = rnk_of(white_monarch); 
+    white_fil = fil_of(white_monarch); 
 
-    coord_t black_rnk = rnk_of(black_monarch); 
-    coord_t black_fil = fil_of(black_monarch); 
+    black_rnk = rnk_of(black_monarch); 
+    black_fil = fil_of(black_monarch); 
 
     // Calculate for white monarch
     // MFACE heuristic
-    float white_kface_bonus = fast_mface(white_fil, white_rnk, white_monarch_piece, black_monarch);
-    update_float(&score[WHITE][MFACE], white_kface_bonus);
+    white_kface_bonus = fast_mface(white_fil, white_rnk, white_monarch_piece, black_monarch);
+    // update_float(&score[WHITE][MFACE], white_kface_bonus);
   
     // MCEDE heuristic
-    float white_penalty = fast_mcede(white_fil, white_rnk, black_monarch);
-    update_float(&score[WHITE][MCEDE], white_penalty);
+    white_penalty = fast_mcede(white_fil, white_rnk, black_monarch);
+    // update_float(&score[WHITE][MCEDE], white_penalty);
 
     // MMID heuristic: Centrality
-    int white_centrality = get_centrality(white_fil, white_rnk);
-    update_int(&score[WHITE][MMID], white_centrality);
+    white_centrality = get_centrality(white_fil, white_rnk);
+    // update_int(&score[WHITE][MMID], white_centrality);
 
     // Calculate for black monarch
     // MFACE heuristic
-    float black_kface_bonus = fast_mface(black_fil, black_rnk, black_monarch_piece, white_monarch);
-    update_float(&score[BLACK][MFACE], black_kface_bonus);
+    black_kface_bonus = fast_mface(black_fil, black_rnk, black_monarch_piece, white_monarch);
+    // update_float(&score[BLACK][MFACE], black_kface_bonus);
   
     // MCEDE heuristic
-    float black_penalty = fast_mcede(black_fil, black_rnk, white_monarch);
-    update_float(&score[BLACK][MCEDE], black_penalty);
+    black_penalty = fast_mcede(black_fil, black_rnk, white_monarch);
+    // update_float(&score[BLACK][MCEDE], black_penalty);
 
     // MMID heuristic: Centrality
-    int black_centrality = get_centrality(black_fil, black_rnk);
-    update_int(&score[BLACK][MMID], black_centrality);
+    black_centrality = get_centrality(black_fil, black_rnk);
+    // update_int(&score[BLACK][MMID], black_centrality);
     
     if (verbose) {
       printf("MFACE bonus %.2f for %s Monarch on %s\n", white_kface_bonus,
@@ -368,23 +382,27 @@ score_t eval(position_t* p, bool verbose) {
             color_to_str(WHITE), sq_str);
       printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
             color_to_str(BLACK), sq_str);
-    } else {
-      // Just do centrality for the piece that is alive.
-      if (white_monarch_alive) {
-        int white_centrality = get_centrality(white_fil, white_rnk);
-        update_int(&score[WHITE][MMID], white_centrality);
-        if (verbose) {
-          printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
-                color_to_str(WHITE), sq_str);
-        }
+    }
+  } else {
+    // Just do centrality for the piece that is alive.
+    if (white_monarch_alive) {
+      white_rnk = rnk_of(white_monarch); 
+      white_fil = fil_of(white_monarch); 
+      white_centrality = get_centrality(white_fil, white_rnk);
+      // update_int(&score[WHITE][MMID], white_centrality);
+      if (verbose) {
+        printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
+              color_to_str(WHITE), sq_str);
       }
-      if (black_monarch_alive) {
-        int black_centrality = get_centrality(black_fil, black_rnk);
-        update_int(&score[BLACK][MMID], black_centrality);
-        if (verbose) {
-          printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
-                color_to_str(BLACK), sq_str);
-        }
+    }
+    if (black_monarch_alive) {
+      black_rnk = rnk_of(black_monarch); 
+      black_fil = fil_of(black_monarch); 
+      black_centrality = get_centrality(black_fil, black_rnk);
+      // update_int(&score[BLACK][MMID], black_centrality);
+      if (verbose) {
+        printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
+              color_to_str(BLACK), sq_str);
       }
     }
   }
@@ -537,6 +555,30 @@ score_t eval(position_t* p, bool verbose) {
                     color_to_str(c), sq_str);
             }
 
+            // BATMAN NOTE: TODO REMOVE THIS. TESTING ONLY.
+            if (c == WHITE) {
+              tbassert(white_kface_bonus == kface_bonus, "white_kface_bonus: %f, kface_bonus: %f\n", white_kface_bonus, kface_bonus);
+              tbassert(white_penalty == penalty, "white_mcede_penalty: %f, penalty: %f\n", white_penalty, penalty);
+            } else {
+              tbassert(black_kface_bonus == kface_bonus, "black_kface_bonus: %f, kface_bonus: %f\n", black_kface_bonus, kface_bonus);
+              tbassert(black_penalty == penalty, "black_mcede_penalty: %f, penalty: %f\n", black_penalty, penalty);
+            }
+          } else {
+            // BATMAN NOTE: TODO REMOVE THIS. TESTING ONLY.
+            if (c == WHITE) {
+              tbassert(white_kface_bonus == 0, "white_kface_bonus: %f\n", white_kface_bonus);
+              tbassert(white_penalty == 0, "white_mcede_penalty: %f\n", white_penalty);
+            } else {
+              tbassert(black_kface_bonus == 0, "black_kface_bonus: %f\n", black_kface_bonus);
+              tbassert(black_penalty == 0, "black_mcede_penalty: %f\n", black_penalty); 
+            }
+          }
+
+          // BATMAN: NOTE: TODO REMOVE THIS. TESTING ONLY.
+          if (c == WHITE) {
+            tbassert(white_centrality == centrality, "white_centrality: %d, centrality: %d\n", white_centrality, centrality);
+          } else {
+            tbassert(black_centrality == centrality, "black_centrality: %d, centrality: %d\n", black_centrality, centrality);
           }
 
           // MMID heuristic
