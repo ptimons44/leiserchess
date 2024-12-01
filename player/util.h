@@ -28,21 +28,11 @@
 // DEBUG logging thresh level;
 // When calling debug_log, only messages with log_level >= DEBUG_LOG_THRESH get
 // printed so "important" debugging messages should get higher level
-#ifdef VERBOSITY_LEVEL
-  #define DEBUG_LOG_THRESH VERBOSITY_LEVEL
-#endif
-#ifndef VERBOSITY_LEVEL
-  #define DEBUG_LOG_THRESH 0
-#endif
+#define DEBUG_LOG_THRESH 3
 #define DEBUG_LOG(arg...) debug_log(arg)
 #define WHEN_DEBUG_VERBOSE(ex) ex
 #else
-#ifdef VERBOSITY_LEVEL
-  #define DEBUG_LOG_THRESH VERBOSITY_LEVEL
-#endif
-#ifndef VERBOSITY_LEVEL
-  #define DEBUG_LOG_THRESH 3
-#endif
+#define DEBUG_LOG_THRESH 0
 #define DEBUG_LOG(arg...)
 #define WHEN_DEBUG_VERBOSE(ex)
 #endif  // EVAL_DEBUG_VERBOSE
@@ -65,6 +55,7 @@
 #define VERBOSE_LOG_ROT(level, format, rot)                           \
   WHEN_DEBUG_VERBOSE(do {                                             \
     char* rot_strings[] = ROT_STRINGS;                                \
+    tbassert((rot) < NO_ROT || (rot) >= NUM_ROT, "rot out of range"); \
     DEBUG_LOG((level), (format), rot_strings[(rot)]);                 \
   } while (0))
 #define VERBOSE_LOG_POSITION(level, header, p) \
