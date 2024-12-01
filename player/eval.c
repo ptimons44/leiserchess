@@ -91,7 +91,6 @@ float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
 
 // MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
 // Monarch
-// Assumes that the opposite monarch IS ALIVE. Must be true!!!!!
 float mface(position_t* p, coord_t fil, coord_t rnk) {
   square_t sq = square_of(fil, rnk); // COOPER NOTE: seems like this does not need to be recomputed
   piece_t piece = get_piece_at(&p->board, sq); // COOPER NOTE: seems like this also does not need to be recomputed
@@ -104,6 +103,13 @@ float mface(position_t* p, coord_t fil, coord_t rnk) {
     total += mface_pair(fil, rnk, piece, opp_sq);
   }
   return total;
+}
+
+// MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
+// Monarch
+// Assumes that the opposite monarch IS ALIVE. Must be true!!!!!
+float fast_mface(coord_t fil, coord_t rnk, piece_t monarch_piece, square_t opp_monarch_sq) {
+  return mface_pair(fil, rnk, monarch_piece, opp_monarch_sq);
 }
 
 float mcede_pair(coord_t fil, coord_t rnk, square_t opp_sq) {
@@ -137,6 +143,12 @@ float mcede(position_t* p, coord_t fil, coord_t rnk) {
     total += mcede_pair(fil, rnk, opp_sq);
   }
   return total;
+}
+
+// MCEDE heuristic: penalty for ceding opp Monarch room to move.
+// Assumes that the opposite monarch IS ALIVE. Must be true!!!!
+float fast_mcede(coord_t fil, coord_t rnk, square_t opp_monarch_sq) {
+    return mcede_pair(fil, rnk, opp_monarch_sq);
 }
 
 // Marks the path/line-of-sight of the laser until it hits a piece or goes off
@@ -406,26 +418,29 @@ score_t eval(position_t* p, bool verbose) {
 
           // MFACE heuristic
           // COOPER NOTE: ONLY CALL IF OPPOSITE MONARCH IS ALIVE
-          float old_kface_bonus = mface(p, fil, rnk);
+          float old_penalty = mcede(p, fil, rnk);
           if (opposite_monarch_alive) {
-            float kface_bonus = mface(p, fil, rnk);
+            
+            float kface_bonus = fast_mface(fil, rnk, piece, opposite_monarch);
             update_float(&score[c][MFACE], kface_bonus);
             if (verbose) {
               printf("MFACE bonus %.2f for %s Monarch on %s\n", kface_bonus,
                     color_to_str(c), sq_str);
             }
-            tbassert(old_kface_bonus == kface_bonus, "kface_bonuses should match");
+          
+            // MCEDE heuristic
+            float penalty = fast_mcede(fil, rnk, opposite_monarch);
+            update_float(&score[c][MCEDE], penalty);
+            if (verbose) {
+              printf("MCEDE penalty %.2f for %s Monarch on %s\n", penalty,
+                    color_to_str(c), sq_str);
+            }
+            tbassert(old_penalty == penalty, "mcede penalties should match");
+
           } else {
-            tbassert(old_kface_bonus == 0, "if opp monarch dead then kface should be 0");
+            tbassert(old_penalty == 0, "if opp monarch dead then mcede should be 0");
           }
 
-          // MCEDE heuristic
-          float penalty = mcede(p, fil, rnk);
-          update_float(&score[c][MCEDE], penalty);
-          if (verbose) {
-            printf("MCEDE penalty %.2f for %s Monarch on %s\n", penalty,
-                   color_to_str(c), sq_str);
-          }
 
           // MMID heuristic
           update_int(&score[c][MMID], centrality);
