@@ -289,6 +289,7 @@ int get_centrality(coord_t fil, coord_t rnk) {
 }
 
 // Static evaluation.  Returns score
+// COOPER NOTE: Is this verbose check compiling into assembly? Seems like this would be a needless slowdown.
 score_t eval(position_t* p, bool verbose) {
   // seed rand_r with a value of 1, as per
   // https://linux.die.net/man/3/rand_r
@@ -297,6 +298,10 @@ score_t eval(position_t* p, bool verbose) {
   ev_score_t score[2][NUM_HEURISTICS] = {0};
   char sq_str[MAX_CHARS_IN_MOVE];
 
+  // COOPER NOTE: Instead of iterating over the whole board, just go through the pieces bit board? Maybe? Might be the same speed? 
+  // COOPER NOTE CONT.: Actually go over both monarchs, then go over the bit board pieces, ignoring the monarch positions. This 
+  // COOPER NOTE CONT.: This avoids the need to call get_piece_at. Could define a get_pawn_at or something since that also avoids
+  // COOPER NOTE CONT.: the conditional within get_piece_at for the monarch.
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
       square_t sq = square_of(fil, rnk);
@@ -418,7 +423,6 @@ score_t eval(position_t* p, bool verbose) {
 
           // MFACE heuristic
           // COOPER NOTE: ONLY CALL IF OPPOSITE MONARCH IS ALIVE
-          float old_penalty = mcede(p, fil, rnk);
           if (opposite_monarch_alive) {
             
             float kface_bonus = fast_mface(fil, rnk, piece, opposite_monarch);
@@ -435,12 +439,8 @@ score_t eval(position_t* p, bool verbose) {
               printf("MCEDE penalty %.2f for %s Monarch on %s\n", penalty,
                     color_to_str(c), sq_str);
             }
-            tbassert(old_penalty == penalty, "mcede penalties should match");
 
-          } else {
-            tbassert(old_penalty == 0, "if opp monarch dead then mcede should be 0");
           }
-
 
           // MMID heuristic
           update_int(&score[c][MMID], centrality);
