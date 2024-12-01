@@ -92,14 +92,14 @@ float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
 // MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
 // Monarch
 float mface(position_t* p, coord_t fil, coord_t rnk) {
-  square_t sq = square_of(fil, rnk); // COOPER NOTE: seems like this does not need to be recomputed
-  piece_t piece = get_piece_at(&p->board, sq); // COOPER NOTE: seems like this also does not need to be recomputed
+  square_t sq = square_of(fil, rnk); // BATMAN NOTE: seems like this does not need to be recomputed
+  piece_t piece = get_piece_at(&p->board, sq); // BATMAN NOTE: seems like this also does not need to be recomputed
   color_t c = piece.color;
   float total = 0;
-  square_t opp_sq = get_monarch(&p->board, opp_color(c)); // get the position of the monarch // COOPER NOTE: Can compute once before the call to this cuntion
+  square_t opp_sq = get_monarch(&p->board, opp_color(c)); // get the position of the monarch // BATMAN NOTE: Can compute once before the call to this cuntion
   // tbassert(opp_sq.val != INVALID_SQUARE.val, "opp_sq: %d\n", opp_sq.val);
-  // COOPER NOTE: You literally do not need to call this function if the opposite monarch is not alive.
-  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // COOPER NOTE: can just switch to an alive check. Don't need to also recompute the piece
+  // BATMAN NOTE: You literally do not need to call this function if the opposite monarch is not alive.
+  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // BATMAN NOTE: can just switch to an alive check. Don't need to also recompute the piece
     total += mface_pair(fil, rnk, piece, opp_sq);
   }
   return total;
@@ -133,13 +133,13 @@ float mcede_pair(coord_t fil, coord_t rnk, square_t opp_sq) {
 
 // MCEDE heuristic: penalty for ceding opp Monarch room to move.
 float mcede(position_t* p, coord_t fil, coord_t rnk) {
-  piece_t piece = get_piece_at(&p->board, square_of(fil, rnk)); // COOPER NOTE: Do not need to recompute this
+  piece_t piece = get_piece_at(&p->board, square_of(fil, rnk)); // BATMAN NOTE: Do not need to recompute this
   color_t c = piece.color;
   float total = 0;
   tbassert(piece.typ == MONARCH, "piece.typ = %d\n", piece.typ);
 
-  square_t opp_sq = get_monarch(&p->board, opp_color(c)); // COOPER NOTE: Can precompute this once in monarch switch
-  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // COOPER NOTE: Deal with better alive check
+  square_t opp_sq = get_monarch(&p->board, opp_color(c)); // BATMAN NOTE: Can precompute this once in monarch switch
+  if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // BATMAN NOTE: Deal with better alive check
     total += mcede_pair(fil, rnk, opp_sq);
   }
   return total;
@@ -289,7 +289,7 @@ int get_centrality(coord_t fil, coord_t rnk) {
 }
 
 // Static evaluation.  Returns score
-// COOPER NOTE: Is this verbose check compiling into assembly? Seems like this would be a needless slowdown.
+// BATMAN NOTE: Is this verbose check compiling into assembly? Seems like this would be a needless slowdown.
 score_t eval(position_t* p, bool verbose) {
   // seed rand_r with a value of 1, as per
   // https://linux.die.net/man/3/rand_r
@@ -298,26 +298,106 @@ score_t eval(position_t* p, bool verbose) {
   ev_score_t score[2][NUM_HEURISTICS] = {0};
   char sq_str[MAX_CHARS_IN_MOVE];
 
-  // COOPER NOTE: Instead of iterating over the whole board, just go through the pieces bit board? Maybe? Might be the same speed? 
-  // COOPER NOTE CONT.: Actually go over both monarchs, then go over the bit board pieces, ignoring the monarch positions. This 
-  // COOPER NOTE CONT.: This avoids the need to call get_piece_at. Could define a get_pawn_at or something since that also avoids
-  // COOPER NOTE CONT.: the conditional within get_piece_at for the monarch.
+  // BATMAN NOTE: Instead of iterating over the whole board, just go through the pieces bit board? Maybe? Might be the same speed? 
+  // BATMAN NOTE CONT.: Actually go over both monarchs, then go over the bit board pieces, ignoring the monarch positions. This 
+  // BATMAN NOTE CONT.: This avoids the need to call get_piece_at. Could define a get_pawn_at or something since that also avoids
+  // BATMAN NOTE CONT.: the conditional within get_piece_at for the monarch.
 
-  // COOPER NOTE (CN): Get the monarchs once --> integrate into the pawn code too since you then will only
-  // CN: need to get it once for a board.
+
+  // MONARCH CALCULATIONS
+  // BATMAN NOTE (BN): Get the monarchs once --> integrate into the pawn code too since you then will only
+  // BN: need to get it once for a board.
+  // BN: Also note that both monarchs will be on the board like 99% of the time.
+
+  square_t white_monarch = get_monarch(&p->board, WHITE);
+  square_t black_monarch = get_monarch(&p->board, BLACK);
+
+
+  bool white_monarch_alive = !square_eq(white_monarch, INVALID_SQUARE);
+  bool black_monarch_alive = !square_eq(black_monarch, INVALID_SQUARE);
   
-  // CN: Only if both monarchs are alive do you need to do the MFACE and MCEDE calculations
-  // CN: If one alive, just do the centrality calculation
+  // BN: Only if both monarchs are alive do you need to do the MFACE and MCEDE calculations
+  // BN: If one alive, just do the centrality calculation
 
-  // CN: Store the rnk and fil of each monarch to avoid in the looping of the pawns. Or you 
-  // CN: could not (bitwise) the position of the monarch in the pieces uint64 so you just avoid it.
-  // CN: yea do that so you do not need to check each time.
+  if (white_monarch_alive && black_monarch_alive) {
+    piece_t white_monarch_piece = get_piece_at(&p->board, white_monarch);
+    piece_t black_monarch_piece = get_piece_at(&p->board, black_monarch);
+
+    coord_t white_rnk = rnk_of(white_monarch); 
+    coord_t white_fil = fil_of(white_monarch); 
+
+    coord_t black_rnk = rnk_of(black_monarch); 
+    coord_t black_fil = fil_of(black_monarch); 
+
+    // Calculate for white monarch
+    // MFACE heuristic
+    float white_kface_bonus = fast_mface(white_fil, white_rnk, white_monarch_piece, black_monarch);
+    update_float(&score[WHITE][MFACE], white_kface_bonus);
   
-  // CN: Start with just the monarch stuff and add an if to continue in loop if you are looking 
-  // CN: a monarch. Then you can change it to iterate through only the pawns. 
+    // MCEDE heuristic
+    float white_penalty = fast_mcede(white_fil, white_rnk, black_monarch);
+    update_float(&score[WHITE][MCEDE], white_penalty);
 
-  // CN: For iterating through pawns, you only need to do the distance calculations based on 
-  // CN: if you have like either one or both of the monarchs is alive. 
+    // MMID heuristic: Centrality
+    int white_centrality = get_centrality(white_fil, white_rnk);
+    update_int(&score[WHITE][MMID], white_centrality);
+
+    // Calculate for black monarch
+    // MFACE heuristic
+    float black_kface_bonus = fast_mface(black_fil, black_rnk, black_monarch_piece, white_monarch);
+    update_float(&score[BLACK][MFACE], black_kface_bonus);
+  
+    // MCEDE heuristic
+    float black_penalty = fast_mcede(black_fil, black_rnk, white_monarch);
+    update_float(&score[BLACK][MCEDE], black_penalty);
+
+    // MMID heuristic: Centrality
+    int black_centrality = get_centrality(black_fil, black_rnk);
+    update_int(&score[BLACK][MMID], black_centrality);
+    
+    if (verbose) {
+      printf("MFACE bonus %.2f for %s Monarch on %s\n", white_kface_bonus,
+            color_to_str(WHITE), sq_str);
+      printf("MCEDE penalty %.2f for %s Monarch on %s\n", white_penalty,
+            color_to_str(WHITE), sq_str);
+      printf("MFACE bonus %.2f for %s Monarch on %s\n", black_kface_bonus,
+            color_to_str(BLACK), sq_str);
+      printf("MCEDE penalty %.2f for %s Monarch on %s\n", black_penalty,
+            color_to_str(BLACK), sq_str);
+      printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
+            color_to_str(WHITE), sq_str);
+      printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
+            color_to_str(BLACK), sq_str);
+    } else {
+      // Just do centrality for the piece that is alive.
+      if (white_monarch_alive) {
+        int white_centrality = get_centrality(white_fil, white_rnk);
+        update_int(&score[WHITE][MMID], white_centrality);
+        if (verbose) {
+          printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
+                color_to_str(WHITE), sq_str);
+        }
+      }
+      if (black_monarch_alive) {
+        int black_centrality = get_centrality(black_fil, black_rnk);
+        update_int(&score[BLACK][MMID], black_centrality);
+        if (verbose) {
+          printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
+                color_to_str(BLACK), sq_str);
+        }
+      }
+    }
+  }
+
+  // BN: Store the rnk and fil of each monarch to avoid in the looping of the pawns. Or you 
+  // BN: could not (bitwise) the position of the monarch in the pieces uint64 so you just avoid it.
+  // BN: yea do that so you do not need to check each time.
+  
+  // BN: Start with just the monarch stuff and add an if to continue in loop if you are looking 
+  // BN: a monarch. Then you can change it to iterate through only the pawns. 
+
+  // BN: For iterating through pawns, you only need to do the distance calculations based on 
+  // BN: if you have like either one or both of the monarchs is alive. 
 
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
@@ -349,8 +429,8 @@ score_t eval(position_t* p, bool verbose) {
 
           // Pawn Distance to MONarch heuristic: sum of harmonic distance of
           // player's pieces to their monarch
-          if (current_monarch_alive) { // COOPER NOTE: if the colors monarch is still alive --> can check some other way
-            float prox_bonus = h_dist(sq, current_monarch); // COOPER NOTE: consider getting monarch just once in this pawn conditional
+          if (current_monarch_alive) { // BATMAN NOTE: if the colors monarch is still alive --> can check some other way
+            float prox_bonus = h_dist(sq, current_monarch); // BATMAN NOTE: consider getting monarch just once in this pawn conditional
             update_float(&score[c][PDMON], prox_bonus); 
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
@@ -359,8 +439,8 @@ score_t eval(position_t* p, bool verbose) {
           }
           // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
           // player's pieces to opp monarch
-          if (opposite_monarch_alive) { // COOPER NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
-                         // COOPER NOTE: Also can just get the opposite monarch once at the top of this case.
+          if (opposite_monarch_alive) { // BATMAN NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
+                         // BATMAN NOTE: Also can just get the opposite monarch once at the top of this case.
             float prox_bonus = h_dist(sq, opposite_monarch); 
             update_float(&score[c][PDOPP], prox_bonus);
             if (verbose) {
@@ -382,8 +462,8 @@ score_t eval(position_t* p, bool verbose) {
           int blocked_squares = 0;
           cardinal_dir_t cardinals[] = {
               cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
-              cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)}; // COOPER NOTE: Make this a static const or something
-          for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals); // COOPER NOTE: Pat is making a faster way of checking this to see if a pawn can jump. Consult him.
+              cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)}; // BATMAN NOTE: Make this a static const or something
+          for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals); // BATMAN NOTE: Pat is making a faster way of checking this to see if a pawn can jump. Consult him.
                jump_dir++) {
             square_t dest = take_cardinal_step(sq, cardinals[jump_dir]);
             for (int adjacent_dir = 0; adjacent_dir < (int)COUNT_OF(cardinals);
@@ -408,10 +488,10 @@ score_t eval(position_t* p, bool verbose) {
 
           // PBOX heuristic: number of pawns in bounding box containing both
           // monarchs
-          // square_t white_monarch = get_monarch(&p->board, WHITE); // COOPER NOTE: You can get monarch once at the top
-          // square_t black_monarch = get_monarch(&p->board, BLACK); // COOPER NOTE: Diddo
+          // square_t white_monarch = get_monarch(&p->board, WHITE); // BATMAN NOTE: You can get monarch once at the top
+          // square_t black_monarch = get_monarch(&p->board, BLACK); // BATMAN NOTE: Diddo
           if (current_monarch_alive &&
-              opposite_monarch_alive) { // COOPER NOTE: Perhaps just compute once if the monarchs are alive.
+              opposite_monarch_alive) { // BATMAN NOTE: Perhaps just compute once if the monarchs are alive.
               coord_t sq_rnk = rnk_of(sq);
               coord_t sq_fil = fil_of(sq);
               coord_t current_monarch_rnk = rnk_of(current_monarch);
@@ -425,7 +505,7 @@ score_t eval(position_t* p, bool verbose) {
                 (sq_fil <= current_monarch_fil ||
                  sq_fil <= opposite_monarch_fil) &&
                 (sq_fil >= current_monarch_fil ||
-                 sq_fil >= opposite_monarch_fil)) { // COOPER NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
+                 sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
               update_int(&score[c][PBOX], 1);
             }
           }
@@ -438,10 +518,10 @@ score_t eval(position_t* p, bool verbose) {
           // bool current_monarch_alive = !square_eq(current_monarch, INVALID_SQUARE);
           bool opposite_monarch_alive = !square_eq(opposite_monarch, INVALID_SQUARE);
 
-          // MFACE heuristic
-          // COOPER NOTE: ONLY CALL IF OPPOSITE MONARCH IS ALIVE
+          // BATMAN NOTE: ONLY CALL IF OPPOSITE MONARCH IS ALIVE
           if (opposite_monarch_alive) {
             
+            // MFACE heuristic
             float kface_bonus = fast_mface(fil, rnk, piece, opposite_monarch);
             update_float(&score[c][MFACE], kface_bonus);
             if (verbose) {
