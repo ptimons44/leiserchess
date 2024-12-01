@@ -244,7 +244,7 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
     sortable_move_list[move_count++] = make_sortable(mv);
   }
 
-  VERBOSE_LOG_MOVE_ARR(3, "\nGenerated moves: ", sortable_move_list,
+  VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list,
                        move_count);
   return move_count;
 }
@@ -286,7 +286,7 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   tbassert(!move_eq(mv, NULL_MOVE), "mv was zero.\n");
   VERBOSE_LOG_MOVE(1, "move_piece: %s\n", mv);
   check_board_zob(&old->board);
-  VERBOSE_LOG_POSITION(2, "Before:\n", old);
+  VERBOSE_LOG_POSITION(1, "Before:\n", old);
 
   square_t from_sq = mv.from_sq;
   square_t to_sq = mv.to_sq;
@@ -305,16 +305,17 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   // // rot_to_str(rot, buf, MAX_CHARS_IN_MOVE);
   // printf("rot: %d\n", mv.rot);
 
-  VERBOSE_LOG(2, "move_piece 2:\n");
-  VERBOSE_LOG_SQUARE(2, "from_sq: %s\n", from_sq);
-  VERBOSE_LOG_SQUARE(2, "to_sq: %s\n", to_sq);
-  VERBOSE_LOG_ROT(2, "rot: %s\n", rot);
+  VERBOSE_LOG(1, "move_piece 2:\n");
+  VERBOSE_LOG_SQUARE(1, "from_sq: %s\n", from_sq);
+  VERBOSE_LOG_SQUARE(1, "to_sq: %s\n", to_sq);
+  VERBOSE_LOG_ROT(1, "rot: %s\n", rot);
 
   *out = *old;
 
   out->history = old;
   out->last_move = mv;
   out->victims.count = 0;
+
   check_valid_square(from_sq);
   check_valid_square(to_sq);
 
@@ -344,7 +345,7 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   out->ply++;
 
   check_board_zob(&out->board);
-  VERBOSE_LOG_POSITION(2, "After:\n", out);
+  VERBOSE_LOG_POSITION(1, "After:\n", out);
 }
 
 // returns victim pieces (does not mark position as actually played)
