@@ -83,6 +83,23 @@ void move_to_str(move_t mv, char* buf, size_t bufsize) {
   }
 }
 
+void move_history_to_str(const position_t* p, int level) {
+  if (level >= DEBUG_LOG_THRESH) {
+    printf("Move history: ");
+    char* buf = malloc(MAX_CHARS_IN_MOVE * (1 + p->ply));
+    char* scan = buf;
+    int ply = p->ply;
+    while(ply > 0) {
+      move_to_str(p->last_move, scan, MAX_CHARS_IN_MOVE);
+      printf("%s,", scan);
+      scan += MAX_CHARS_IN_MOVE;
+      p = p->history;
+      ply--;
+    }
+    printf("\n");
+  }
+}
+
 // -----------------------------------------------------------------------------
 // Move generation
 // -----------------------------------------------------------------------------
@@ -235,7 +252,7 @@ square_t fire_laser(const position_t* p, color_t c) {
 #define CONDITIONALLY_ADD_MOVE(direction, fil_offset, rnk_offset) \
     if ((can_move_##direction >> OFFSET(square_of(fil, rnk))) & 1) { \
         if (fil_offset > 1 || rnk_offset > 1 || fil_offset < -1 || rnk_offset < -1) { \
-          VERBOSE_LOG_MOVE(3, "Adding jump: %s\n", move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset)))); \
+          VERBOSE_LOG_MOVE(2, "Adding jump: %s\n", move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset)))); \
         } \
         sortable_move_list[move_count++] = make_sortable( \
             move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset))) \
@@ -271,11 +288,6 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
   uint64_t all_pieces = p->board.pieces 
     | (1ULL <<OFFSET(get_monarch(&p->board, WHITE)))
     | (1ULL <<OFFSET(get_monarch(&p->board, BLACK)));
-  // uint64_t can_jump_N = ((pieces_to_move&CAN_JUMP_N)<<N_OFFSET)&enemy_pawns
-  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // land on empty space
-  //   & ((pieces_to_move&CAN_JUMP_N)<<(CARDINAL_1(N_OFFSET)))&(~p->board.pieces) // empty to N
-  //   & ((pieces_to_move&CAN_JUMP_N)<<(CARDINAL_2(N_OFFSET)))&(~p->board.pieces) // empty to E
-  //   & ((pieces_to_move&CAN_JUMP_N)<<(CARDINAL_3(N_OFFSET)))&(~p->board.pieces); // empty to W
   uint64_t can_move_N = JUMPS(pawns_to_move, enemy_pawns, all_pieces, N);
   uint64_t can_move_S = JUMPS(pawns_to_move, enemy_pawns, all_pieces, S);
   uint64_t can_move_E = JUMPS(pawns_to_move, enemy_pawns, all_pieces, E);
@@ -316,7 +328,7 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
     sortable_move_list[move_count++] = make_sortable(mv);
   }
 
-  VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list,
+  VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list)
 
   return move_count;
 }
@@ -450,6 +462,7 @@ void execute_turn(position_t* old, position_t* out, move_t mv,
   }
 
   out->was_played = mark_as_played;
+  move_history_to_str(out, 3);
 }
 
 // -----------------------------------------------------------------------------
@@ -480,11 +493,6 @@ static uint64_t perft_search(position_t* p, int depth, int ply) {
     move_t mv = get_move(lst[i]);
 
     move_to_str(mv, buf, MAX_CHARS_IN_MOVE);
-
-    // // VERBOSE_LOG(1, ("perft_search: %s\n", buf));
-    // #ifdef DEBUG
-    //   printf("perft_search: %s\n", buf);
-    // #endif
 
     execute_turn(p, &np, mv, false);
 
