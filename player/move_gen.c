@@ -123,6 +123,8 @@ square_t fire_laser(const position_t* p, color_t c) {
 // only used for jump checking
 #define CAN_JUMP_N 0x0000FFFFFFFFFFFF
 #define CAN_JUMP_S 0xFFFFFFFFFFFF0000
+#define CAN_JUMP_E 0xFCFCFCFCFCFCFCFC
+#define CAN_JUMP_W 0x3F3F3F3F3F3F3F3F
 
 // only used for monarchs
 #define CAN_MOVE_NW 0x005F5F5F5F5F5F5F
@@ -130,9 +132,111 @@ square_t fire_laser(const position_t* p, color_t c) {
 #define CAN_MOVE_SW 0x5F5F5F5F5F5F5F00
 #define CAN_MOVE_SE 0xFEFEFEFEFEFEFE00
 
+// #########
+// JUMP CHECKING
+// #########
+// ordinal shifts are only used for jump checking
+#define SftN << // forward, landing, and backward all have the same shift direction
+#define RevSftN >>
+#define JumpBwdN 8 // square backward of landing must have enemy pawn
+#define JumpLandingN 16 // land on this square
+#define JumpFwdN 24 // square forward of landing must be clea
+#define SftLftN <<
+#define RevSftLftN >>
+#define JumpLftN 17 // square left of landing must be clear
+#define SftRgtN <<
+#define RevSftRgtN >>
+#define JumpRgtN 15 // square right of landing must be clear
+
+#define SftS >> // forward, landing, and backward all have the same shift direction
+#define RevSftS <<
+#define JumpBwdS 8 // square backward of landing must have enemy pawn
+#define JumpLandingS 16 // land on this square
+#define JumpFwdS 24 // square forward of landing must be clea
+#define SftLftS >>
+#define RevSftLftS <<
+#define JumpLftS 17 // square left of landing must be clear
+#define SftRgtS >>
+#define RevSftRgtS <<
+#define JumpRgtS 15 // square right of landing must be clear
+
+#define SftE >> // forward, landing, and backward all have the same shift direction
+#define RevSftE <<
+#define JumpBwdE 1 // square backward of landing must have enemy pawn
+#define JumpLandingE 2 // land on this square
+#define JumpFwdE 3 // square forward of landing must be clea
+#define SftLftE <<
+#define RevSftLftE >>
+#define JumpLftE 6 // square left of landing must be clear
+#define SftRgtE >>
+#define RevSftRgtE <<
+#define JumpRgtE 10 // square right of landing must be clear
+
+#define SftW << // forward, landing, and backward all have the same shift direction
+#define RevSftW >>
+#define JumpBwdW 1 // square backward of landing must have enemy pawn
+#define JumpLandingW 2 // land on this square
+#define JumpFwdW 3 // square forward of landing must be clea
+#define SftLftW >>
+#define RevSftLftW <<
+#define JumpLftW 6 // square left of landing must be clear
+#define SftRgtW <<
+#define RevSftRgtW >>
+#define JumpRgtW 10 // square right of landing must be clear
+
+#define JUMP_BOUNDARY_N 0xFF00000000000000
+#define JUMP_BOUNDARY_S 0x00000000000000FF
+#define JUMP_BOUNDARY_E 0x0101010101010101
+#define JUMP_BOUNDARY_W 0x8080808080808080
+
+#define JUMP_BOUNDARY_Fwd_N JUMP_BOUNDARY_N
+#define JUMP_BOUNDARY_Rgt_N JUMP_BOUNDARY_E
+#define JUMP_BOUNDARY_Lft_N JUMP_BOUNDARY_W
+
+#define JUMP_BOUNDARY_Fwd_S JUMP_BOUNDARY_S
+#define JUMP_BOUNDARY_Rgt_S JUMP_BOUNDARY_W
+#define JUMP_BOUNDARY_Lft_S JUMP_BOUNDARY_E
+
+#define JUMP_BOUNDARY_Fwd_E JUMP_BOUNDARY_E
+#define JUMP_BOUNDARY_Lft_E JUMP_BOUNDARY_N
+#define JUMP_BOUNDARY_Rgt_E JUMP_BOUNDARY_S
+
+#define JUMP_BOUNDARY_Fwd_W JUMP_BOUNDARY_W
+#define JUMP_BOUNDARY_Lft_W JUMP_BOUNDARY_S
+#define JUMP_BOUNDARY_Rgt_W JUMP_BOUNDARY_N
+
+
+// CAN_JUMP_##dir checks that the jump destination square does not overflow the board 
+// check enemy pawn directly in jump direction
+// check for empty squares in the 3 directions surrounding jump location
+#define JUMPS(pawns_to_move, enemy_pawns, all_pieces, dir) \
+  ( \
+    ((((pawns_to_move&CAN_JUMP_##dir) Sft##dir JumpBwd##dir)&enemy_pawns) RevSft##dir JumpBwd##dir) \
+    & (((pawns_to_move Sft##dir JumpLanding##dir)&(~all_pieces)) RevSft##dir JumpLanding##dir) \
+    & ( \
+      JUMP_BOUNDARY_Fwd_##dir \
+      | \
+      (((pawns_to_move Sft##dir JumpFwd##dir)&(~all_pieces)) RevSft##dir JumpFwd##dir) \
+      ) \
+    & ( \
+      JUMP_BOUNDARY_Lft_##dir \
+      | \
+      (((pawns_to_move SftLft##dir JumpLft##dir)&(~all_pieces)) RevSftLft##dir JumpLft##dir) \
+      ) \
+    & ( \
+      JUMP_BOUNDARY_Rgt_##dir \
+      | \
+      (((pawns_to_move SftRgt##dir JumpRgt##dir)&(~all_pieces)) RevSftRgt##dir JumpRgt##dir) \
+      ) \
+  )
+
+
 
 #define CONDITIONALLY_ADD_MOVE(direction, fil_offset, rnk_offset) \
     if ((can_move_##direction >> OFFSET(square_of(fil, rnk))) & 1) { \
+        if (fil_offset > 1 || rnk_offset > 1 || fil_offset < -1 || rnk_offset < -1) { \
+          VERBOSE_LOG_MOVE(3, "Adding jump: %s\n", move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset)))); \
+        } \
         sortable_move_list[move_count++] = make_sortable( \
             move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset))) \
         ); \
@@ -162,12 +266,20 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
   uint64_t can_move_SE = (((pieces_to_move&CAN_MOVE_E)>>SE_OFFSET) & (~p->board.pieces))<<SE_OFFSET;
 
   // jumps
-  // uint64_t enemy_pawns = p->board.pieces ^ pieces_to_move;
+  uint64_t pawns_to_move = p->board.pieces & ((color_to_move)? p->board.colors : ~p->board.colors);
+  uint64_t enemy_pawns = p->board.pieces ^ pawns_to_move;
+  uint64_t all_pieces = p->board.pieces 
+    | (1ULL <<OFFSET(get_monarch(&p->board, WHITE)))
+    | (1ULL <<OFFSET(get_monarch(&p->board, BLACK)));
   // uint64_t can_jump_N = ((pieces_to_move&CAN_JUMP_N)<<N_OFFSET)&enemy_pawns
   //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // land on empty space
-  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // empty to N
-  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces) // empty to E
-  //   & ((pieces_to_move&CAN_JUMP_N)<<N_JUMP_OFFSET)&(~p->board.pieces); // empty to W
+  //   & ((pieces_to_move&CAN_JUMP_N)<<(CARDINAL_1(N_OFFSET)))&(~p->board.pieces) // empty to N
+  //   & ((pieces_to_move&CAN_JUMP_N)<<(CARDINAL_2(N_OFFSET)))&(~p->board.pieces) // empty to E
+  //   & ((pieces_to_move&CAN_JUMP_N)<<(CARDINAL_3(N_OFFSET)))&(~p->board.pieces); // empty to W
+  uint64_t can_move_N = JUMPS(pawns_to_move, enemy_pawns, all_pieces, N);
+  uint64_t can_move_S = JUMPS(pawns_to_move, enemy_pawns, all_pieces, S);
+  uint64_t can_move_E = JUMPS(pawns_to_move, enemy_pawns, all_pieces, E);
+  uint64_t can_move_W = JUMPS(pawns_to_move, enemy_pawns, all_pieces, W);
     
   // loop for pawn moves
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
@@ -178,10 +290,10 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
       CONDITIONALLY_ADD_MOVE(SW, -1, -1);
 
       // jumps for pawns only
-      // CONDITIONALLY_ADD_MOVE(N, 0, 1);
-      // CONDITIONALLY_ADD_MOVE(S, 0, -1);
-      // CONDITIONALLY_ADD_MOVE(E, 1, 0);
-      // CONDITIONALLY_ADD_MOVE(W, -1, 0);
+      CONDITIONALLY_ADD_MOVE(N, 0, 2);
+      CONDITIONALLY_ADD_MOVE(S, 0, -2);
+      CONDITIONALLY_ADD_MOVE(E, 1, 0);
+      CONDITIONALLY_ADD_MOVE(W, -1, 0);
 
       // rotations
       square_t sq = square_of(fil, rnk);
@@ -205,7 +317,7 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
   }
 
   VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list,
-                       move_count);
+
   return move_count;
 }
 
