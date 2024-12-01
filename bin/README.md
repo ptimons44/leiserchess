@@ -5,3 +5,4 @@
 | --- | --- |
 | leiserchess_\<commit-hash\> | Example |
 | leiserchess_ac74c87 | Starter Code |
+| leiserchess_a7d158a | pre-eval changes (using to test what kind of difference they make) |

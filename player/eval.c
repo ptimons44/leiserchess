@@ -91,6 +91,7 @@ float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
 
 // MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
 // Monarch
+// Assumes that the opposite monarch IS ALIVE. Must be true!!!!!
 float mface(position_t* p, coord_t fil, coord_t rnk) {
   square_t sq = square_of(fil, rnk); // COOPER NOTE: seems like this does not need to be recomputed
   piece_t piece = get_piece_at(&p->board, sq); // COOPER NOTE: seems like this also does not need to be recomputed
@@ -98,6 +99,7 @@ float mface(position_t* p, coord_t fil, coord_t rnk) {
   float total = 0;
   square_t opp_sq = get_monarch(&p->board, opp_color(c)); // get the position of the monarch // COOPER NOTE: Can compute once before the call to this cuntion
   // tbassert(opp_sq.val != INVALID_SQUARE.val, "opp_sq: %d\n", opp_sq.val);
+  // COOPER NOTE: You literally do not need to call this function if the opposite monarch is not alive.
   if (get_piece_at(&p->board, opp_sq).typ == MONARCH) { // COOPER NOTE: can just switch to an alive check. Don't need to also recompute the piece
     total += mface_pair(fil, rnk, piece, opp_sq);
   }
@@ -305,10 +307,16 @@ score_t eval(position_t* p, bool verbose) {
                    sq_str);
           }
 
+          square_t current_monarch = get_monarch(&p->board, c);
+          square_t opposite_monarch = get_monarch(&p->board, opp_color(c));
+
+          bool current_monarch_alive = !square_eq(current_monarch, INVALID_SQUARE);
+          bool opposite_monarch_alive = !square_eq(opposite_monarch, INVALID_SQUARE);
+
           // Pawn Distance to MONarch heuristic: sum of harmonic distance of
           // player's pieces to their monarch
-          if (!square_eq(get_monarch(&p->board, c), INVALID_SQUARE)) { // COOPER NOTE: if the colors monarch is still alive --> can check some other way
-            float prox_bonus = h_dist(sq, get_monarch(&p->board, c)); // COOPER NOTE: consider getting monarch just once in this pawn conditional
+          if (current_monarch_alive) { // COOPER NOTE: if the colors monarch is still alive --> can check some other way
+            float prox_bonus = h_dist(sq, current_monarch); // COOPER NOTE: consider getting monarch just once in this pawn conditional
             update_float(&score[c][PDMON], prox_bonus); 
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
@@ -317,10 +325,9 @@ score_t eval(position_t* p, bool verbose) {
           }
           // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
           // player's pieces to opp monarch
-          if (!square_eq(get_monarch(&p->board, opp_color(c)),
-                         INVALID_SQUARE)) { // COOPER NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
+          if (opposite_monarch_alive) { // COOPER NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
                          // COOPER NOTE: Also can just get the opposite monarch once at the top of this case.
-            float prox_bonus = h_dist(sq, get_monarch(&p->board, opp_color(c))); 
+            float prox_bonus = h_dist(sq, opposite_monarch); 
             update_float(&score[c][PDOPP], prox_bonus);
             if (verbose) {
               printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
@@ -367,30 +374,68 @@ score_t eval(position_t* p, bool verbose) {
 
           // PBOX heuristic: number of pawns in bounding box containing both
           // monarchs
-          square_t white_monarch = get_monarch(&p->board, WHITE); // COOPER NOTE: You can get monarch once at the top
-          square_t black_monarch = get_monarch(&p->board, BLACK); // COOPER NOTE: Diddo
-          if (!square_eq(white_monarch, INVALID_SQUARE) &&
-              !square_eq(black_monarch, INVALID_SQUARE)) { // COOPER NOTE: Perhaps just compute once if the monarchs are alive.
-            if ((rnk_of(sq) <= rnk_of(white_monarch) ||
-                 rnk_of(sq) <= rnk_of(black_monarch)) &&
-                (rnk_of(sq) >= rnk_of(white_monarch) ||
-                 rnk_of(sq) >= rnk_of(black_monarch)) &&
-                (fil_of(sq) <= fil_of(white_monarch) ||
-                 fil_of(sq) <= fil_of(black_monarch)) &&
-                (fil_of(sq) >= fil_of(white_monarch) ||
-                 fil_of(sq) >= fil_of(black_monarch))) { // COOPER NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
+          // int old_score = 0;
+          // square_t white_monarch = get_monarch(&p->board, WHITE);
+          // square_t black_monarch = get_monarch(&p->board, BLACK);
+          // if (!square_eq(white_monarch, INVALID_SQUARE) &&
+          //     !square_eq(black_monarch, INVALID_SQUARE)) {
+          //   if ((rnk_of(sq) <= rnk_of(white_monarch) ||
+          //        rnk_of(sq) <= rnk_of(black_monarch)) &&
+          //       (rnk_of(sq) >= rnk_of(white_monarch) ||
+          //        rnk_of(sq) >= rnk_of(black_monarch)) &&
+          //       (fil_of(sq) <= fil_of(white_monarch) ||
+          //        fil_of(sq) <= fil_of(black_monarch)) &&
+          //       (fil_of(sq) >= fil_of(white_monarch) ||
+          //        fil_of(sq) >= fil_of(black_monarch))) {
+          //     old_score += 1;
+          //   }
+          // }
+          // square_t white_monarch = get_monarch(&p->board, WHITE); // COOPER NOTE: You can get monarch once at the top
+          // square_t black_monarch = get_monarch(&p->board, BLACK); // COOPER NOTE: Diddo
+          // int new_score = 0;
+          if (current_monarch_alive &&
+              opposite_monarch_alive) { // COOPER NOTE: Perhaps just compute once if the monarchs are alive.
+              coord_t sq_rnk = rnk_of(sq);
+              coord_t sq_fil = fil_of(sq);
+              coord_t current_monarch_rnk = rnk_of(current_monarch);
+              coord_t current_monarch_fil = fil_of(current_monarch);
+              coord_t opposite_monarch_rnk = rnk_of(opposite_monarch);
+              coord_t opposite_monarch_fil = fil_of(opposite_monarch);
+            if ((sq_rnk <= current_monarch_rnk ||
+                 sq_rnk <= opposite_monarch_rnk) &&
+                (sq_rnk >= current_monarch_rnk ||
+                 sq_rnk >= opposite_monarch_rnk) &&
+                (sq_fil <= current_monarch_fil ||
+                 sq_fil <= opposite_monarch_fil) &&
+                (sq_fil >= current_monarch_fil ||
+                 sq_fil >= opposite_monarch_fil)) { // COOPER NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
               update_int(&score[c][PBOX], 1);
+              // new_score += 1;
             }
           }
+          // tbassert(old_score == new_score, "old_score should equal new_score for the PBOX heuristic");
           break;
         }
         case MONARCH: {
+          // Calculate the square and alive status of monarchs once
+          // square_t current_monarch = get_monarch(&p->board, c);
+          square_t opposite_monarch = get_monarch(&p->board, opp_color(c));
+          // bool current_monarch_alive = !square_eq(current_monarch, INVALID_SQUARE);
+          bool opposite_monarch_alive = !square_eq(opposite_monarch, INVALID_SQUARE);
+
           // MFACE heuristic
-          float kface_bonus = mface(p, fil, rnk);
-          update_float(&score[c][MFACE], kface_bonus);
-          if (verbose) {
-            printf("MFACE bonus %.2f for %s Monarch on %s\n", kface_bonus,
-                   color_to_str(c), sq_str);
+          // COOPER NOTE: ONLY CALL IF OPPOSITE MONARCH IS ALIVE
+          float old_kface_bonus = mface(p, fil, rnk);
+          if (opposite_monarch_alive) {
+            float kface_bonus = mface(p, fil, rnk);
+            update_float(&score[c][MFACE], kface_bonus);
+            if (verbose) {
+              printf("MFACE bonus %.2f for %s Monarch on %s\n", kface_bonus,
+                    color_to_str(c), sq_str);
+            }
+            tbassert(old_kface_bonus == kface_bonus, "kface_bonuses should match");
+          } else {
+            tbassert(old_kface_bonus == 0, "if opp monarch dead then kface should be 0");
           }
 
           // MCEDE heuristic
