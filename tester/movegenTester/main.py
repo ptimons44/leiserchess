@@ -1,37 +1,24 @@
+def compare_gen_moves(p1, p2):
+    with open(p1) as f1:
+        with open(p2) as f2:
+            s1 = set()
+            s2 = set()
+            while True:
+                l1 = f1.readline()
+                l2 = f2.readline()
+                if not (l1.startswith("Move history: ")):
+                    print("l1", l1)
+                    print("forward diff")
+                    print(s2-s1)
+                    print("reverse diff")
+                    print(s1-s2)
+                    if (not (s1-s2)) and (not (s2-s1)):
+                        return
+                s1.add(l1)
+                s2.add(l2)
 
-
-def parse_output(path):
-    moves = dict()
-    with open(path) as f:
-        for line in f.readlines():
-            if line.startswith("ply: "):
-                ply = line.split("ply: ")[1].split(" mov: ")[0].strip()
-                mov = line.split(" mov: ")[1].strip()
-                if int(ply) == 0:
-                    last_move = mov
-                    moves[mov] = []
-                elif int(ply) == 1:
-                    moves[last_move].append(mov)
-
-    return moves
-
-def compare_gen_moves(d1, d2):
-    for key in d1:
-        if key not in d2:
-            print(f"key {key} not in d2")
-        forward_diff = set(d1[key]) - set(d2[key])
-        reverse_diff = set(d2[key]) - set(d1[key])
-        if forward_diff or reverse_diff:
-            print(f"key: {key}")
-        if forward_diff:
-            print(f"forward diff: {forward_diff}")
-        if reverse_diff:
-            print(f"reverse diff: {reverse_diff}")
-
-
-moves = parse_output("/home/patricktimons/project4/player/..output.txt")
-expected_moves = parse_output("real-output.txt")
 
 # print(moves)
 # print(expected_moves)
-compare_gen_moves(expected_moves, moves)
+print("move gen")
+compare_gen_moves("..output.txt", "..output2.txt")
