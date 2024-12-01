@@ -9,5 +9,5 @@ invoke = ../bin/leiserchess
 fis = 1 .1
 
 player = player_2
-invoke = ../bin/leiserchess_a7d158a
+invoke = ../bin/leiserchess_b153c3d
 fis = 1 .1

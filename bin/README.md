@@ -7,3 +7,4 @@
 | leiserchess_ac74c87 | Starter Code |
 | leiserchess_a7d158a | pre-eval changes (using to test what kind of difference they make) |
 | leiserchess_b153c3d | first round of changes to eval included |
+| leiserchess_5eb99af | iterating through just pawns and monarchs working |
