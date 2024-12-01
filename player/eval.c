@@ -302,6 +302,23 @@ score_t eval(position_t* p, bool verbose) {
   // COOPER NOTE CONT.: Actually go over both monarchs, then go over the bit board pieces, ignoring the monarch positions. This 
   // COOPER NOTE CONT.: This avoids the need to call get_piece_at. Could define a get_pawn_at or something since that also avoids
   // COOPER NOTE CONT.: the conditional within get_piece_at for the monarch.
+
+  // COOPER NOTE (CN): Get the monarchs once --> integrate into the pawn code too since you then will only
+  // CN: need to get it once for a board.
+  
+  // CN: Only if both monarchs are alive do you need to do the MFACE and MCEDE calculations
+  // CN: If one alive, just do the centrality calculation
+
+  // CN: Store the rnk and fil of each monarch to avoid in the looping of the pawns. Or you 
+  // CN: could not (bitwise) the position of the monarch in the pieces uint64 so you just avoid it.
+  // CN: yea do that so you do not need to check each time.
+  
+  // CN: Start with just the monarch stuff and add an if to continue in loop if you are looking 
+  // CN: a monarch. Then you can change it to iterate through only the pawns. 
+
+  // CN: For iterating through pawns, you only need to do the distance calculations based on 
+  // CN: if you have like either one or both of the monarchs is alive. 
+
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
       square_t sq = square_of(fil, rnk);
