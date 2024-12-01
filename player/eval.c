@@ -419,188 +419,118 @@ score_t eval(position_t* p, bool verbose) {
 
   for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
     for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
+      // BATMAN NOTE: we already checked the monarchs so make sure we do not again
       if ((fil == white_fil && rnk == white_rnk) || (fil == black_fil && rnk == black_rnk)) {
-        tbassert(white_fil != -1 || black_fil != -1, "Both monarchs dead");
         continue;
       }
+
       square_t sq = square_of(fil, rnk);
       piece_t piece = get_piece_at(&p->board, sq);
-      color_t c = piece.color;
-      if (verbose) {
-        square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
-      }
-
-      int centrality = get_centrality(fil, rnk);
-
-      switch (piece.typ) {
-        case EMPTY:
-          break;
-        case PAWN: {
-          // PMATerial heuristic: Bonus for each Pawn
-          update_int(&score[c][PMAT], 1);
-          if (verbose) {
-            printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
-                   sq_str);
-          }
-
-          square_t current_monarch = get_monarch(&p->board, c);
-          square_t opposite_monarch = get_monarch(&p->board, opp_color(c));
-
-          bool current_monarch_alive = !square_eq(current_monarch, INVALID_SQUARE);
-          bool opposite_monarch_alive = !square_eq(opposite_monarch, INVALID_SQUARE);
-
-          // Pawn Distance to MONarch heuristic: sum of harmonic distance of
-          // player's pieces to their monarch
-          if (current_monarch_alive) { // BATMAN NOTE: if the colors monarch is still alive --> can check some other way
-            float prox_bonus = h_dist(sq, current_monarch); // BATMAN NOTE: consider getting monarch just once in this pawn conditional
-            update_float(&score[c][PDMON], prox_bonus); 
-            if (verbose) {
-              printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
-                     color_to_str(c), sq_str);
-            }
-          }
-          // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
-          // player's pieces to opp monarch
-          if (opposite_monarch_alive) { // BATMAN NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
-                         // BATMAN NOTE: Also can just get the opposite monarch once at the top of this case.
-            float prox_bonus = h_dist(sq, opposite_monarch); 
-            update_float(&score[c][PDOPP], prox_bonus);
-            if (verbose) {
-              printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
-                     color_to_str(c), sq_str);
-            }
-          }
-
-          // PMID heuristic: Pawns should try to be close to the center of
-          // the board to maximize usefulness
-          update_float(&score[c][PMID], centrality);
-          if (verbose) {
-            printf("PMID bonus %d for %s Pawn on %s\n", centrality,
-                   color_to_str(c), sq_str);
-          }
-
-          // PBLOCK heuristic: number of potential jumps that are blocked by the
-          // pawn touch rule
-          int blocked_squares = 0;
-          cardinal_dir_t cardinals[] = {
-              cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
-              cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)}; // BATMAN NOTE: Make this a static const or something
-          for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals); // BATMAN NOTE: Pat is making a faster way of checking this to see if a pawn can jump. Consult him.
-               jump_dir++) {
-            square_t dest = take_cardinal_step(sq, cardinals[jump_dir]);
-            for (int adjacent_dir = 0; adjacent_dir < (int)COUNT_OF(cardinals);
-                 adjacent_dir++) {
-              square_t adjacent =
-                  take_cardinal_step(dest, cardinals[adjacent_dir]);
-              if (!square_eq(adjacent, sq) &&
-                  get_piece_at(&p->board, adjacent).typ == PAWN &&
-                  get_piece_at(&p->board, adjacent).color == c) {
-                blocked_squares++;
-                break;
-              }
-            }
-          }
-          update_int(&score[c][PBLOCK], blocked_squares);
-
-          // PISO heuristic: number of pawns that are not protected in any way
-          // by another pawn
-          if (blocked_squares == 0) {
-            update_int(&score[c][PISO], -1);
-          }
-
-          // PBOX heuristic: number of pawns in bounding box containing both
-          // monarchs
-          // square_t white_monarch = get_monarch(&p->board, WHITE); // BATMAN NOTE: You can get monarch once at the top
-          // square_t black_monarch = get_monarch(&p->board, BLACK); // BATMAN NOTE: Diddo
-          if (current_monarch_alive &&
-              opposite_monarch_alive) { // BATMAN NOTE: Perhaps just compute once if the monarchs are alive.
-              coord_t sq_rnk = rnk_of(sq);
-              coord_t sq_fil = fil_of(sq);
-              coord_t current_monarch_rnk = rnk_of(current_monarch);
-              coord_t current_monarch_fil = fil_of(current_monarch);
-              coord_t opposite_monarch_rnk = rnk_of(opposite_monarch);
-              coord_t opposite_monarch_fil = fil_of(opposite_monarch);
-            if ((sq_rnk <= current_monarch_rnk ||
-                 sq_rnk <= opposite_monarch_rnk) &&
-                (sq_rnk >= current_monarch_rnk ||
-                 sq_rnk >= opposite_monarch_rnk) &&
-                (sq_fil <= current_monarch_fil ||
-                 sq_fil <= opposite_monarch_fil) &&
-                (sq_fil >= current_monarch_fil ||
-                 sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
-              update_int(&score[c][PBOX], 1);
-            }
-          }
-          break;
+      
+      if (piece.typ == PAWN) {
+        
+        color_t c = piece.color;
+        
+        if (verbose) {
+          square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
         }
-        case MONARCH: {
-          tbassert(1 == 0, "Should never reach here\n");
-          break;
-          // // Calculate the square and alive status of monarchs once
-          // // square_t current_monarch = get_monarch(&p->board, c);
-          // square_t opposite_monarch = get_monarch(&p->board, opp_color(c));
-          // // bool current_monarch_alive = !square_eq(current_monarch, INVALID_SQUARE);
-          // bool opposite_monarch_alive = !square_eq(opposite_monarch, INVALID_SQUARE);
 
-          // // BATMAN NOTE: ONLY CALL IF OPPOSITE MONARCH IS ALIVE
-          // if (opposite_monarch_alive) {
-            
-          //   // MFACE heuristic
-          //   float kface_bonus = fast_mface(fil, rnk, piece, opposite_monarch);
-          //   update_float(&score[c][MFACE], kface_bonus);
-          //   if (verbose) {
-          //     printf("MFACE bonus %.2f for %s Monarch on %s\n", kface_bonus,
-          //           color_to_str(c), sq_str);
-          //   }
-          
-          //   // MCEDE heuristic
-          //   float penalty = fast_mcede(fil, rnk, opposite_monarch);
-          //   update_float(&score[c][MCEDE], penalty);
-          //   if (verbose) {
-          //     printf("MCEDE penalty %.2f for %s Monarch on %s\n", penalty,
-          //           color_to_str(c), sq_str);
-          //   }
-
-          //   // BATMAN NOTE: TODO REMOVE THIS. TESTING ONLY.
-          //   if (c == WHITE) {
-          //     tbassert(white_kface_bonus == kface_bonus, "white_kface_bonus: %f, kface_bonus: %f\n", white_kface_bonus, kface_bonus);
-          //     tbassert(white_penalty == penalty, "white_mcede_penalty: %f, penalty: %f\n", white_penalty, penalty);
-          //   } else {
-          //     tbassert(black_kface_bonus == kface_bonus, "black_kface_bonus: %f, kface_bonus: %f\n", black_kface_bonus, kface_bonus);
-          //     tbassert(black_penalty == penalty, "black_mcede_penalty: %f, penalty: %f\n", black_penalty, penalty);
-          //   }
-          // } else {
-          //   // BATMAN NOTE: TODO REMOVE THIS. TESTING ONLY.
-          //   if (c == WHITE) {
-          //     tbassert(white_kface_bonus == 0, "white_kface_bonus: %f\n", white_kface_bonus);
-          //     tbassert(white_penalty == 0, "white_mcede_penalty: %f\n", white_penalty);
-          //   } else {
-          //     tbassert(black_kface_bonus == 0, "black_kface_bonus: %f\n", black_kface_bonus);
-          //     tbassert(black_penalty == 0, "black_mcede_penalty: %f\n", black_penalty); 
-          //   }
-          // }
-
-          // // BATMAN: NOTE: TODO REMOVE THIS. TESTING ONLY.
-          // if (c == WHITE) {
-          //   tbassert(white_centrality == centrality, "white_centrality: %d, centrality: %d\n", white_centrality, centrality);
-          // } else {
-          //   tbassert(black_centrality == centrality, "black_centrality: %d, centrality: %d\n", black_centrality, centrality);
-          // }
-
-          // // MMID heuristic
-          // update_int(&score[c][MMID], centrality);
-          // if (verbose) {
-          //   printf("MMID bonus %d for %s Monarch on %s\n", centrality,
-          //          color_to_str(c), sq_str);
-          // }
-
-          // break;
+        int centrality = get_centrality(fil, rnk);
+        // PMATerial heuristic: Bonus for each Pawn
+        update_int(&score[c][PMAT], 1);
+        if (verbose) {
+          printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
+                  sq_str);
         }
-        case INVALID:
-          break;
 
-        default:
-          tbassert(false, "Jose says: no way!\n");  // No way, Jose!
+        square_t current_monarch = get_monarch(&p->board, c);
+        square_t opposite_monarch = get_monarch(&p->board, opp_color(c));
+
+        bool current_monarch_alive = !square_eq(current_monarch, INVALID_SQUARE);
+        bool opposite_monarch_alive = !square_eq(opposite_monarch, INVALID_SQUARE);
+
+        // Pawn Distance to MONarch heuristic: sum of harmonic distance of
+        // player's pieces to their monarch
+        if (current_monarch_alive) { // BATMAN NOTE: if the colors monarch is still alive --> can check some other way
+          float prox_bonus = h_dist(sq, current_monarch); // BATMAN NOTE: consider getting monarch just once in this pawn conditional
+          update_float(&score[c][PDMON], prox_bonus); 
+          if (verbose) {
+            printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
+                    color_to_str(c), sq_str);
+          }
+        }
+        // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
+        // player's pieces to opp monarch
+        if (opposite_monarch_alive) { // BATMAN NOTE: checking again if the monarch is alive. Can do this with get_monarch_state. 
+                        // BATMAN NOTE: Also can just get the opposite monarch once at the top of this case.
+          float prox_bonus = h_dist(sq, opposite_monarch); 
+          update_float(&score[c][PDOPP], prox_bonus);
+          if (verbose) {
+            printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
+                    color_to_str(c), sq_str);
+          }
+        }
+
+        // PMID heuristic: Pawns should try to be close to the center of
+        // the board to maximize usefulness
+        update_float(&score[c][PMID], centrality);
+        if (verbose) {
+          printf("PMID bonus %d for %s Pawn on %s\n", centrality,
+                  color_to_str(c), sq_str);
+        }
+
+        // PBLOCK heuristic: number of potential jumps that are blocked by the
+        // pawn touch rule
+        int blocked_squares = 0;
+        cardinal_dir_t cardinals[] = {
+            cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
+            cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)}; // BATMAN NOTE: Make this a static const or something
+        for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals); // BATMAN NOTE: Pat is making a faster way of checking this to see if a pawn can jump. Consult him.
+              jump_dir++) {
+          square_t dest = take_cardinal_step(sq, cardinals[jump_dir]);
+          for (int adjacent_dir = 0; adjacent_dir < (int)COUNT_OF(cardinals);
+                adjacent_dir++) {
+            square_t adjacent =
+                take_cardinal_step(dest, cardinals[adjacent_dir]);
+            if (!square_eq(adjacent, sq) &&
+                get_piece_at(&p->board, adjacent).typ == PAWN &&
+                get_piece_at(&p->board, adjacent).color == c) {
+              blocked_squares++;
+              break;
+            }
+          }
+        }
+        update_int(&score[c][PBLOCK], blocked_squares);
+
+        // PISO heuristic: number of pawns that are not protected in any way
+        // by another pawn
+        if (blocked_squares == 0) {
+          update_int(&score[c][PISO], -1);
+        }
+
+        // PBOX heuristic: number of pawns in bounding box containing both
+        // monarchs
+        // square_t white_monarch = get_monarch(&p->board, WHITE); // BATMAN NOTE: You can get monarch once at the top
+        // square_t black_monarch = get_monarch(&p->board, BLACK); // BATMAN NOTE: Diddo
+        if (current_monarch_alive &&
+            opposite_monarch_alive) { // BATMAN NOTE: Perhaps just compute once if the monarchs are alive.
+            coord_t sq_rnk = rnk_of(sq);
+            coord_t sq_fil = fil_of(sq);
+            coord_t current_monarch_rnk = rnk_of(current_monarch);
+            coord_t current_monarch_fil = fil_of(current_monarch);
+            coord_t opposite_monarch_rnk = rnk_of(opposite_monarch);
+            coord_t opposite_monarch_fil = fil_of(opposite_monarch);
+          if ((sq_rnk <= current_monarch_rnk ||
+                sq_rnk <= opposite_monarch_rnk) &&
+              (sq_rnk >= current_monarch_rnk ||
+                sq_rnk >= opposite_monarch_rnk) &&
+              (sq_fil <= current_monarch_fil ||
+                sq_fil <= opposite_monarch_fil) &&
+              (sq_fil >= current_monarch_fil ||
+                sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
+            update_int(&score[c][PBOX], 1);
+          }
+        }
       }
     }
   }
