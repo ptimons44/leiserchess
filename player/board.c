@@ -52,7 +52,7 @@ __attribute__((always_inline)) square_t get_monarch(const board_t* board,
                                                     color_t c) {
   return (get_monarch_state(board, c) == ALIVE)
              ? (square_t){.val = board->monarchs[c] & MONARCH_POSITION_MASK,
-                          .is_invalid = 0}
+                          .is_valid = 1}
              : INVALID_SQUARE;
 }
 

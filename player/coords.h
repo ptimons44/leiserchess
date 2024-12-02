@@ -7,14 +7,14 @@
 // board representation
 typedef struct __attribute__((__packed__)) {
   uint8_t val : 6;  // TODO: change to uint8_t
-  bool is_invalid : 1;
+  bool is_valid : 1;
 } square_t;
 
 typedef int coord_t;
 
 // square_t may represent an invalid board coordinate. For example, if a
 // function that finds the position of a monarch finds that there is no monarch
-#define INVALID_SQUARE ((square_t){.val = 0, .is_invalid = 1})
+#define INVALID_SQUARE ((square_t){.val = 0, .is_valid = 0})
 
 // Directions on the board are represented as a composition of directions that
 // run along files (called NORTH and SOUTH) and directions that run along ranks
