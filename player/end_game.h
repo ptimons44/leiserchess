@@ -20,9 +20,9 @@ typedef struct end {
 
 typedef enum { WINNING, LOSING, NA } result_t;
 
-bool player_wins(const position_t* p, color_t c);
-bool is_end_game_position(const position_t* p);
-bool is_game_over(const position_t* p);
+__attribute__((always_inline)) bool player_wins(const position_t* p, color_t c);
+__attribute__((always_inline)) bool is_end_game_position(const position_t* p);
+__attribute__((always_inline)) bool is_game_over(const position_t* p);
 score_t get_end_game_score(const position_t* p, int pov, int ply);
 
 #endif  // END_GAME_H

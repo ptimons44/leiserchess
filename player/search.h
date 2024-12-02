@@ -40,9 +40,9 @@
   (color * 6 * ARR_SIZE * NUM_DIR + piece * ARR_SIZE * NUM_DIR + \
    square_to_index(square) * NUM_DIR + ori)
 
-typedef struct {
+typedef struct __attribute__((packed)) {
   move_t move;
-  ptype_t typ;
+  ptype_t typ : 2;
 } killer_info_t;
 
 typedef int16_t score_t;  // Search uses "low res" values
@@ -56,17 +56,17 @@ typedef enum searchType {  // different types of search
 
 typedef struct searchNode {
   struct searchNode* parent;
-  searchType_t type;
+  searchType_t type : 2;
   score_t orig_alpha;
   score_t alpha;
   score_t beta;
-  int depth;
-  int ply;
-  color_t fake_color_to_move;
+  uint16_t depth;
+  uint16_t ply;
+  color_t fake_color_to_move : 1;
   int quiescence;
   int pov;
   int legal_move_count;
-  bool abort;
+  bool abort : 1;
   score_t best_score;
   int best_move_index;
   position_t position;

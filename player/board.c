@@ -41,20 +41,27 @@ monarch_direction_t get_monarch_direction(const board_t* board, color_t c) {
 }
 
 // Returns 1 if alive and 0 if dead
-monarch_state_t get_monarch_state(const board_t* board, color_t c) {
+__attribute__((always_inline)) monarch_state_t
+get_monarch_state(const board_t* board, color_t c) {
   return ((board->monarchs[c] & MONARCH_IS_ALIVE_MASK)) ? ALIVE : DEAD;
 }
 
 
 // TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
-square_t get_monarch(const board_t* board, color_t c) {
-  square_t sq = (get_monarch_state(board, c) == ALIVE)
-    ? (square_t){.val = board->monarchs[c] & MONARCH_POSITION_MASK} 
-    : INVALID_SQUARE;
-  return sq;
+__attribute__((always_inline)) square_t get_monarch(const board_t* board,
+                                                    color_t c) {
+  return (get_monarch_state(board, c) == ALIVE)
+             ? (square_t){.val = board->monarchs[c] & MONARCH_POSITION_MASK,
+                          .is_valid = 1}
+             : INVALID_SQUARE;
 }
 
 piece_t get_piece_at(const board_t* board, square_t sq) {
+
+  if (square_eq(sq, INVALID_SQUARE)) {
+    return (piece_t){.typ = INVALID};
+  }
+
   // printf("get piece at %d\n", square_to_index(sq));
   // return board->pieces[square_to_index(sq)];
   piece_t piece;
@@ -77,10 +84,11 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   // printf("white monarch: %d, black monarch: %d\n", white_monarch.val, black_monarch.val);
   // instead of doing get_monarch_state, we can just verify that the square is not invalid_square, since 
   // that would be returned by the get_monarch function
-  if (sq.val != INVALID_SQUARE.val && ((white_monarch.val == sq.val) || 
-    (black_monarch.val == sq.val))) {
+  if (!square_eq(sq, INVALID_SQUARE) && 
+    (square_eq(white_monarch, sq) || square_eq(black_monarch, sq))) {
+    
     piece.typ = MONARCH;
-    piece.color = (white_monarch.val == sq.val)? WHITE : BLACK;
+    piece.color = square_eq(white_monarch, sq) ? WHITE : BLACK;
     int u = (board->u>>OFFSET(sq))&1;
     int v = (board->v>>OFFSET(sq))&1;
     cardinal_dir_t monarch_ori;
@@ -172,8 +180,7 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   // printf("finished set piece at %d\n", square_to_index(sq));
 }
 
-
-void toggle_color_to_move(board_t* board) {
+__attribute__((always_inline)) void toggle_color_to_move(board_t* board) {
   board->color_to_move = opp_color(board->color_to_move);
   board->zob_key = swap_color_to_move(board->zob_key);
 }
@@ -201,8 +208,7 @@ void check_board_zob(const board_t* board) {
   MARK_USED(board);
 }
 
-
-void rotate_piece(piece_t* p, rot_t rot) {
+__attribute__((always_inline)) void rotate_piece(piece_t* p, rot_t rot) {
   if (p->typ == PAWN) {
     p->pawn_ori = rotate_ordinal(p->pawn_ori, rot);
   } else {
@@ -280,12 +286,10 @@ void step_laser(const board_t* board, laser_t* laser) {
 }
 
 static const char* color_strs[3] = {"White", "Black"};
-const char* color_to_str(color_t c) { return color_strs[c]; }
+__attribute__((always_inline)) const char* color_to_str(color_t c) {
+  return color_strs[c];
+}
 
-color_t opp_color(color_t c) {
-  if (c == WHITE) {
-    return BLACK;
-  } else {
-    return WHITE;
-  }
+__attribute__((always_inline)) color_t opp_color(color_t c) {
+  return (c == WHITE) ? BLACK : WHITE;
 }

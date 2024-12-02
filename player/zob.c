@@ -10,7 +10,7 @@
 static uint64_t zob[ARR_SIZE][1 << PIECE_INDEX_BITS];
 static uint64_t zob_color;
 uint64_t myrand();
-int piece_index(piece_t p) {
+__attribute__((always_inline)) int piece_index(piece_t p) {
   int orientation = 0;
   if (p.typ == PAWN) {
     orientation = ordinal_dir_to_index(p.pawn_ori);
@@ -29,8 +29,8 @@ void init_zob() {
   zob_color = myrand();
 }
 
-uint64_t swap_color_to_move(uint64_t zob_key) { return zob_key ^ zob_color; }
+__attribute__((always_inline)) uint64_t swap_color_to_move(uint64_t zob_key) { return zob_key ^ zob_color; }
 
-uint64_t toggle_piece(uint64_t zob_key, square_t sq, piece_t piece) {
+__attribute__((always_inline)) uint64_t toggle_piece(uint64_t zob_key, square_t sq, piece_t piece) {
   return zob_key ^ zob[square_to_index(sq)][piece_index(piece)];
 }

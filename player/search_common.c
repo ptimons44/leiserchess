@@ -323,17 +323,17 @@ static moveEvaluationResult evaluateMove(searchNode* node, move_t mv,
   return result;
 }
 
+static int compare_moves(const void* a, const void* b) {
+  const sortable_move_t* move_a = (const sortable_move_t*)a;
+  const sortable_move_t* move_b = (const sortable_move_t*)b;
+  if (move_a->key < move_b->key) return 1;
+  if (move_a->key > move_b->key) return -1;
+  return 0;
+}
+
 // Insertion sort of the move list.
 static void sort_insertion(sortable_move_t* move_list, int num_of_moves) {
-  for (int j = 0; j < num_of_moves; j++) {
-    sortable_move_t insert = move_list[j];
-    int hole = j;
-    while (hole > 0 && insert.key > move_list[hole - 1].key) {
-      move_list[hole] = move_list[hole - 1];
-      hole--;
-    }
-    move_list[hole] = insert;
-  }
+  qsort(move_list, num_of_moves, sizeof(sortable_move_t), compare_moves);
 }
 
 // Returns true if a cutoff was triggered, false otherwise.

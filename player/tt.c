@@ -17,17 +17,17 @@ int USE_TT;  // Use the transposition table.
 
 // the actual record that holds the data for the transposition
 // typedef to be ttRec_t in tt.h
-struct ttRec {
+struct __attribute__((packed)) ttRec {
   uint64_t key;
   move_t move;
   score_t score;
   int quality;
-  ttBound_t bound;
-  unsigned int age;
+  ttBound_t bound: 2;
+  unsigned int age: 14;
 };
 
-// each set is a RECORDE_PER_SET-way set-associative cache of records
-#define RECORDS_PER_SET 8
+// each set is a RECORDS_PER_SET-way set-associative cache of records
+#define RECORDS_PER_SET 16
 typedef struct {
   ttRec_t records[RECORDS_PER_SET];
 } ttSet_t;
