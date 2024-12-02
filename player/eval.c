@@ -315,6 +315,8 @@ score_t eval(position_t* p, bool verbose) {
   // verbose = true: print out components of score
   ev_score_t score[2][NUM_HEURISTICS] = {0};
   char sq_str[MAX_CHARS_IN_MOVE];
+  char white_monarch_str[MAX_CHARS_IN_MOVE];
+  char black_monarch_str[MAX_CHARS_IN_MOVE];
 
   // BATMAN NOTE: Could define a get_pawn_at or get_monarch_at to remove the additional checks
 
@@ -349,7 +351,9 @@ score_t eval(position_t* p, bool verbose) {
   // BATMAN NOTE: You can eventually parallelize the white and black calculations.
   if (white_monarch_alive && black_monarch_alive) {
     piece_t white_monarch_piece = get_piece_at(&p->board, white_monarch);
+    square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
     piece_t black_monarch_piece = get_piece_at(&p->board, black_monarch);
+    square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
 
     white_rnk = rnk_of(white_monarch); 
     white_fil = fil_of(white_monarch); 
@@ -385,17 +389,17 @@ score_t eval(position_t* p, bool verbose) {
     
     if (verbose) {
       printf("MFACE bonus %.2f for %s Monarch on %s\n", white_kface_bonus,
-            color_to_str(WHITE), sq_str);
+             color_to_str(WHITE), white_monarch_str);
       printf("MCEDE penalty %.2f for %s Monarch on %s\n", white_penalty,
-            color_to_str(WHITE), sq_str);
+             color_to_str(WHITE), white_monarch_str);
       printf("MFACE bonus %.2f for %s Monarch on %s\n", black_kface_bonus,
-            color_to_str(BLACK), sq_str);
+             color_to_str(BLACK), black_monarch_str);
       printf("MCEDE penalty %.2f for %s Monarch on %s\n", black_penalty,
-            color_to_str(BLACK), sq_str);
+             color_to_str(BLACK), black_monarch_str);
       printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
-            color_to_str(WHITE), sq_str);
+             color_to_str(WHITE), white_monarch_str);
       printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
-            color_to_str(BLACK), sq_str);
+             color_to_str(BLACK), black_monarch_str);
     }
   } else {
     // Just do centrality for the piece that is alive.
@@ -403,20 +407,22 @@ score_t eval(position_t* p, bool verbose) {
       white_rnk = rnk_of(white_monarch); 
       white_fil = fil_of(white_monarch); 
       white_centrality = get_centrality(white_fil, white_rnk);
+      square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
       update_int(&score[WHITE][MMID], white_centrality);
       if (verbose) {
         printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
-              color_to_str(WHITE), sq_str);
+               color_to_str(WHITE), white_monarch_str);
       }
     }
     if (black_monarch_alive) {
       black_rnk = rnk_of(black_monarch); 
       black_fil = fil_of(black_monarch); 
       black_centrality = get_centrality(black_fil, black_rnk);
+      square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
       update_int(&score[BLACK][MMID], black_centrality);
       if (verbose) {
         printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
-              color_to_str(BLACK), sq_str);
+               color_to_str(BLACK), black_monarch_str);
       }
     }
   }
