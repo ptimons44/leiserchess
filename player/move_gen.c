@@ -337,7 +337,7 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
     sortable_move_list[move_count++] = make_sortable(mv);
   }
 
-  VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list)
+  VERBOSE_LOG_MOVE_ARR(1, "\nGenerated moves: ", sortable_move_list, move_count);
 
   return move_count;
 }
