@@ -20,21 +20,27 @@ typedef struct {
   int32_t inner;
 } ev_score_t;  // Static evaluator uses "hi res" values
 
-void update_float(ev_score_t* accumulator, float inc) {
+__attribute__((always_inline)) void update_float(ev_score_t* accumulator,
+                                                 float inc) {
   accumulator->inner += (int32_t)(PAWN_EV_VALUE * inc);
 }
 
-void update_int(ev_score_t* accumulator, int inc) {
+__attribute__((always_inline)) void update_int(ev_score_t* accumulator,
+                                               int inc) {
   accumulator->inner += PAWN_EV_VALUE * inc;
 }
 
-void update_ev_score(ev_score_t* accumulator, ev_score_t other) {
+__attribute__((always_inline)) void update_ev_score(ev_score_t* accumulator,
+                                                    ev_score_t other) {
   accumulator->inner += other.inner;
 }
 
-int32_t get(ev_score_t accumulator) { return accumulator.inner; }
+__attribute__((always_inline)) int32_t get(ev_score_t accumulator) {
+  return accumulator.inner;
+}
 
-ev_score_t apply_weight(ev_score_t accumulator, int weight) {
+__attribute__((always_inline)) ev_score_t apply_weight(ev_score_t accumulator,
+                                                       int weight) {
   return (ev_score_t){(int32_t)(((int64_t)accumulator.inner) *
                                 ((int64_t)weight) / ((int64_t)WEIGHT_SCALE))};
 }
@@ -108,7 +114,9 @@ float mface(position_t* p, coord_t fil, coord_t rnk) {
 // MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
 // Monarch
 // Assumes that the opposite monarch IS ALIVE. Must be true!!!!!
-float fast_mface(coord_t fil, coord_t rnk, piece_t monarch_piece, square_t opp_monarch_sq) {
+__attribute__((always_inline)) float fast_mface(coord_t fil, coord_t rnk,
+                                                piece_t monarch_piece,
+                                                square_t opp_monarch_sq) {
   return mface_pair(fil, rnk, monarch_piece, opp_monarch_sq);
 }
 
@@ -147,8 +155,9 @@ float mcede(position_t* p, coord_t fil, coord_t rnk) {
 
 // MCEDE heuristic: penalty for ceding opp Monarch room to move.
 // Assumes that the opposite monarch IS ALIVE. Must be true!!!!
-float fast_mcede(coord_t fil, coord_t rnk, square_t opp_monarch_sq) {
-    return mcede_pair(fil, rnk, opp_monarch_sq);
+__attribute__((always_inline)) float fast_mcede(coord_t fil, coord_t rnk,
+                                                square_t opp_monarch_sq) {
+  return mcede_pair(fil, rnk, opp_monarch_sq);
 }
 
 // Marks the path/line-of-sight of the laser until it hits a piece or goes off

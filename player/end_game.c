@@ -7,7 +7,8 @@
 #include "fen.h"
 #include "tbassert.h"
 
-bool player_wins(const position_t* p, color_t c) {
+__attribute__((always_inline)) bool player_wins(const position_t* p,
+                                                color_t c) {
   // for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
   //   for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
   //     piece_t piece = get_piece_at(&p->board, square_of(fil, rnk));
@@ -24,7 +25,7 @@ bool player_wins(const position_t* p, color_t c) {
 // So, if at the start of their turn, either player has more monarchs,
 // the game is over.
 // Additionally, the game ends when either player has 0 monarchs.
-bool is_game_over(const position_t* p) {
+__attribute__((always_inline)) bool is_game_over(const position_t* p) {
   return player_wins(p, WHITE) || player_wins(p, BLACK);
 }
 
@@ -52,7 +53,9 @@ static score_t get_game_over_score(const position_t* p, int pov, int ply) {
 // implement one.
 
 // In this function, determine if the position is in the end game table or not.
-bool is_end_game_position(const position_t* p) { return is_game_over(p); }
+__attribute__((always_inline)) bool is_end_game_position(const position_t* p) {
+  return is_game_over(p);
+}
 
 // In this function, read the end game table and return the score of this
 // position, accounting for who wins and how many moves away this end game
