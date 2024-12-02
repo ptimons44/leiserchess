@@ -16,6 +16,12 @@
 #include "util.h"
 #include "zob.h"
 
+
+#define OFFSET(sq) (63-square_to_index(sq))
+#define BLACK_MASK 0x55AA55AA55AA55AA
+#define WHITE_MASK (~BLACK_MASK)
+
+
 // -----------------------------------------------------------------------------
 // Piece getters and setters (including color, ptype, orientation)
 // -----------------------------------------------------------------------------
@@ -201,24 +207,25 @@ square_t fire_laser(const position_t* p, color_t c) {
 #define RevSftRgtW >>
 #define JumpRgtW 10 // square right of landing must be clear
 
+// these are only w.r.t L/R squares from the landing square
 #define JUMP_BOUNDARY_N 0xFF00000000000000
 #define JUMP_BOUNDARY_S 0x00000000000000FF
 #define JUMP_BOUNDARY_E 0x0101010101010101
 #define JUMP_BOUNDARY_W 0x8080808080808080
 
-#define JUMP_BOUNDARY_Fwd_N JUMP_BOUNDARY_N
+#define JUMP_BOUNDARY_Fwd_N 0x0000FF0000000000
 #define JUMP_BOUNDARY_Rgt_N JUMP_BOUNDARY_E
 #define JUMP_BOUNDARY_Lft_N JUMP_BOUNDARY_W
 
-#define JUMP_BOUNDARY_Fwd_S JUMP_BOUNDARY_S
+#define JUMP_BOUNDARY_Fwd_S 0x0000000000FF0000
 #define JUMP_BOUNDARY_Rgt_S JUMP_BOUNDARY_W
 #define JUMP_BOUNDARY_Lft_S JUMP_BOUNDARY_E
 
-#define JUMP_BOUNDARY_Fwd_E JUMP_BOUNDARY_E
+#define JUMP_BOUNDARY_Fwd_E 0x0404040404040404
 #define JUMP_BOUNDARY_Lft_E JUMP_BOUNDARY_N
 #define JUMP_BOUNDARY_Rgt_E JUMP_BOUNDARY_S
 
-#define JUMP_BOUNDARY_Fwd_W JUMP_BOUNDARY_W
+#define JUMP_BOUNDARY_Fwd_W 0x2020202020202020
 #define JUMP_BOUNDARY_Lft_W JUMP_BOUNDARY_S
 #define JUMP_BOUNDARY_Rgt_W JUMP_BOUNDARY_N
 
@@ -233,17 +240,17 @@ square_t fire_laser(const position_t* p, color_t c) {
     & ( \
       JUMP_BOUNDARY_Fwd_##dir \
       | \
-      (((pawns_to_move Sft##dir JumpFwd##dir)&(~all_pieces)) RevSft##dir JumpFwd##dir) \
+      (((pawns_to_move Sft##dir JumpFwd##dir)&(~all_pawns)) RevSft##dir JumpFwd##dir) \
       ) \
     & ( \
       JUMP_BOUNDARY_Lft_##dir \
       | \
-      (((pawns_to_move SftLft##dir JumpLft##dir)&(~all_pieces)) RevSftLft##dir JumpLft##dir) \
+      (((pawns_to_move SftLft##dir JumpLft##dir)&(~all_pawns)) RevSftLft##dir JumpLft##dir) \
       ) \
     & ( \
       JUMP_BOUNDARY_Rgt_##dir \
       | \
-      (((pawns_to_move SftRgt##dir JumpRgt##dir)&(~all_pieces)) RevSftRgt##dir JumpRgt##dir) \
+      (((pawns_to_move SftRgt##dir JumpRgt##dir)&(~all_pawns)) RevSftRgt##dir JumpRgt##dir) \
       ) \
   )
 
@@ -261,7 +268,7 @@ square_t fire_laser(const position_t* p, color_t c) {
 
 // add monarch on monarch checking
 #define CONDITIONALLY_ADD_MONARCH_MOVE(direction, direction_offset, fil_offset, rnk_offset) \
-  if ((CAN_MOVE_##direction >> OFFSET(monarch_sq)) & (((~p->board.pieces)>>(OFFSET(monarch_sq) + direction_offset))&1)) { \
+  if ((CAN_MOVE_##direction >> OFFSET(monarch_sq)) & (((~all_pieces)>>(OFFSET(monarch_sq) + direction_offset))&1)) { \
           sortable_move_list[move_count++] = make_sortable( \
               move_of(NO_ROT, monarch_sq, square_of(fil_of(monarch_sq) + (fil_offset), rnk_of(monarch_sq) + (rnk_offset))) \
           ); \
@@ -275,19 +282,21 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
 
   int move_count = 0;
 
-  // diagonal slides
-  uint64_t pieces_to_move = p->board.pieces & ((color_to_move)? p->board.colors : ~p->board.colors);
-  uint64_t can_move_NW = (((pieces_to_move&CAN_MOVE_W)<<NW_OFFSET) & (~p->board.pieces))>>NW_OFFSET;
-  uint64_t can_move_NE = (((pieces_to_move&CAN_MOVE_E)<<NE_OFFSET) & (~p->board.pieces))>>NE_OFFSET;
-  uint64_t can_move_SW = (((pieces_to_move&CAN_MOVE_W)>>SW_OFFSET) & (~p->board.pieces))<<SW_OFFSET;
-  uint64_t can_move_SE = (((pieces_to_move&CAN_MOVE_E)>>SE_OFFSET) & (~p->board.pieces))<<SE_OFFSET;
-
-  // jumps
-  uint64_t pawns_to_move = p->board.pieces & ((color_to_move)? p->board.colors : ~p->board.colors);
-  uint64_t enemy_pawns = p->board.pieces ^ pawns_to_move;
   uint64_t all_pieces = p->board.pieces 
     | (1ULL <<OFFSET(get_monarch(&p->board, WHITE)))
     | (1ULL <<OFFSET(get_monarch(&p->board, BLACK)));
+
+  // diagonal slides
+  uint64_t pieces_to_move = all_pieces & ((color_to_move == BLACK)? BLACK_MASK : WHITE_MASK);
+  uint64_t can_move_NW = (((pieces_to_move&CAN_MOVE_W)<<NW_OFFSET) & (~all_pieces))>>NW_OFFSET;
+  uint64_t can_move_NE = (((pieces_to_move&CAN_MOVE_E)<<NE_OFFSET) & (~all_pieces))>>NE_OFFSET;
+  uint64_t can_move_SW = (((pieces_to_move&CAN_MOVE_W)>>SW_OFFSET) & (~all_pieces))<<SW_OFFSET;
+  uint64_t can_move_SE = (((pieces_to_move&CAN_MOVE_E)>>SE_OFFSET) & (~all_pieces))<<SE_OFFSET;
+
+  // jumps
+  uint64_t all_pawns = p->board.pieces;
+  uint64_t pawns_to_move = p->board.pieces & ((color_to_move == BLACK)? BLACK_MASK : WHITE_MASK);
+  uint64_t enemy_pawns = p->board.pieces ^ pawns_to_move;
   uint64_t can_move_N = JUMPS(pawns_to_move, enemy_pawns, all_pieces, N);
   uint64_t can_move_S = JUMPS(pawns_to_move, enemy_pawns, all_pieces, S);
   uint64_t can_move_E = JUMPS(pawns_to_move, enemy_pawns, all_pieces, E);
@@ -304,8 +313,8 @@ int generate_all(const position_t* p, sortable_move_t* sortable_move_list) {
       // jumps for pawns only
       CONDITIONALLY_ADD_MOVE(N, 0, 2);
       CONDITIONALLY_ADD_MOVE(S, 0, -2);
-      CONDITIONALLY_ADD_MOVE(E, 1, 0);
-      CONDITIONALLY_ADD_MOVE(W, -1, 0);
+      CONDITIONALLY_ADD_MOVE(E, 2, 0);
+      CONDITIONALLY_ADD_MOVE(W, -2, 0);
 
       // rotations
       square_t sq = square_of(fil, rnk);
@@ -375,19 +384,6 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   square_t from_sq = mv.from_sq;
   square_t to_sq = mv.to_sq;
   rot_t rot = mv.rot;
-  // char buf[MAX_CHARS_IN_MOVE];
-  // square_to_str(from_sq, buf, MAX_CHARS_IN_MOVE);
-  // printf("from sq: %s\n", buf);
-  // printf("from sq index: %d\n", square_to_index(from_sq));
-  // printf("fil of from sq: %d\n", fil_of(from_sq));
-  // printf("rank of from sq: %d\n", rnk_of(from_sq));
-  // square_to_str(to_sq, buf, MAX_CHARS_IN_MOVE);
-  // printf("to sq: %s\n", buf);
-  // printf("to sq index: %d\n", square_to_index(to_sq));
-  // printf("fil of to sq: %d\n", fil_of(to_sq));
-  // printf("rank of to sq: %d\n", rnk_of(to_sq));
-  // // rot_to_str(rot, buf, MAX_CHARS_IN_MOVE);
-  // printf("rot: %d\n", mv.rot);
 
   VERBOSE_LOG(1, "move_piece 2:\n");
   VERBOSE_LOG_SQUARE(1, "from_sq: %s\n", from_sq);
@@ -462,7 +458,7 @@ void execute_turn(position_t* old, position_t* out, move_t mv,
   }
 
   out->was_played = mark_as_played;
-  move_history_to_str(out, 3);
+  // move_history_to_str(out, 0);
 }
 
 // -----------------------------------------------------------------------------
