@@ -1,0 +1,5 @@
+started init
+debug level 3
+info perft  0 1
+info perft  1 43
+info perft  2 1849

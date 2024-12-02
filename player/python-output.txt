@@ -1,0 +1,5 @@
+7673
+82406
+Move history: c3b3,a4b3,a3b4,
+
+Move history: c1b2,a4b3,b2c1,
