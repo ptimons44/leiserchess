@@ -15,11 +15,7 @@
 #include "tbassert.h"
 #include "util.h"
 #include "zob.h"
-
-
-#define OFFSET(sq) (63-square_to_index(sq))
-#define BLACK_MASK 0x55AA55AA55AA55AA
-#define WHITE_MASK (~BLACK_MASK)
+#include "board.h"
 
 
 // -----------------------------------------------------------------------------
@@ -258,21 +254,11 @@ square_t fire_laser(const position_t* p, color_t c) {
 
 #define CONDITIONALLY_ADD_MOVE(direction, fil_offset, rnk_offset) \
     if ((can_move_##direction >> OFFSET(square_of(fil, rnk))) & 1) { \
-        if (fil_offset > 1 || rnk_offset > 1 || fil_offset < -1 || rnk_offset < -1) { \
-          VERBOSE_LOG_MOVE(2, "Adding jump: %s\n", move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset)))); \
-        } \
         sortable_move_list[move_count++] = make_sortable( \
             move_of(NO_ROT, square_of(fil, rnk), square_of(fil + (fil_offset), rnk + (rnk_offset))) \
         ); \
     }
 
-// add monarch on monarch checking
-#define CONDITIONALLY_ADD_MONARCH_MOVE(direction, direction_offset, fil_offset, rnk_offset) \
-  if ((CAN_MOVE_##direction >> OFFSET(monarch_sq)) & (((~all_pieces)>>(OFFSET(monarch_sq) + direction_offset))&1)) { \
-          sortable_move_list[move_count++] = make_sortable( \
-              move_of(NO_ROT, monarch_sq, square_of(fil_of(monarch_sq) + (fil_offset), rnk_of(monarch_sq) + (rnk_offset))) \
-          ); \
-      }
 
 // Generate all moves from position p.  Returns number of moves.
 //
