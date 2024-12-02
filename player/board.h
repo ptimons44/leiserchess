@@ -115,3 +115,8 @@ void step_laser(const board_t* board, laser_t* laser);
  __attribute__((always_inline)) const char* color_to_str(
     color_t c);
 __attribute__((always_inline)) color_t opp_color(color_t c);
+
+#define OFFSET(sq) (63-square_to_index(sq))
+#define PIECE_MASK(sq) (1uLL << OFFSET(sq))
+#define BLACK_MASK 0x55AA55AA55AA55AA
+#define WHITE_MASK (~BLACK_MASK)
