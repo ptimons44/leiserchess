@@ -191,6 +191,15 @@ float mult_dist(square_t a, square_t b) {
   float x = (1 / (delta_fil + 1)) * (1 / (delta_rnk + 1));
   return x;
 }
+float mult_dist_coord(int fil, int rnk, square_t sq) {
+  float delta_fil = abs(fil - fil_of(sq));
+  float delta_rnk = abs(rnk - rnk_of(sq));
+  if (delta_fil == 0 && delta_rnk == 0) {
+    return 2;
+  }
+  float x = (1 / (delta_fil + 1)) * (1 / (delta_rnk + 1));
+  return x;
+}
 
 // Manhattan distance
 int manhattan_dist(square_t a, square_t b) {
@@ -250,24 +259,24 @@ float laser_coverage(position_t* p, color_t color) {
     coord_t rnk = -1;
     coord_t fil;
     for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
-      result += mult_dist(square_of(fil, rnk), opp_monarch_sq);
+      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
     }
     // add in bottom row
     rnk = BOARD_WIDTH;
     for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
-      result += mult_dist(square_of(fil, rnk), opp_monarch_sq);
+      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
     }
 
     // add in left col (minus top and bottom)
     fil = -1;
     for (rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      result += mult_dist(square_of(fil, rnk), opp_monarch_sq);
+      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
     }
 
     // add in right col (minus top and bottom)
     fil = BOARD_WIDTH;
     for (rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      result += mult_dist(square_of(fil, rnk), opp_monarch_sq);
+      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
     }
   }
 

@@ -2,12 +2,12 @@ cpus = 1
 game_rounds = 10
 title = basic
 adjudicate = 200
-verbose = true
+verbose = false
 
-player = player_1
-invoke = ../player/leiserchess
-depth = 7
+player = og
+invoke = ../bin/leiserchess_ac74c87
+depth = 5
 
-player = player_2
+player = curr
 invoke = ../player/leiserchess
-depth = 7
+depth = 5

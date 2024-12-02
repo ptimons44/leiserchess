@@ -26,8 +26,8 @@ struct __attribute__((packed)) ttRec {
   unsigned int age: 14;
 };
 
-// each set is a RECORDE_PER_SET-way set-associative cache of records
-#define RECORDS_PER_SET 8
+// each set is a RECORDS_PER_SET-way set-associative cache of records
+#define RECORDS_PER_SET 16
 typedef struct {
   ttRec_t records[RECORDS_PER_SET];
 } ttSet_t;
