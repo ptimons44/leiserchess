@@ -53,11 +53,11 @@ typedef struct victims_t {
 typedef struct position {
   board_t board;
   struct position* history;  // history of position
-  int ply;                // ply since beginning of game (even=White, odd=Black)
-  int nply_since_victim;  // number of ply since last capture
+  uint16_t ply;                // ply since beginning of game (even=White, odd=Black)
+  uint16_t nply_since_victim;  // number of ply since last capture
   move_t last_move;       // move that led to this position
   victims_t victims;      // pieces destroyed by shooter
-  bool was_played;        // TRUE: position was actually played;
+  bool was_played: 1;        // TRUE: position was actually played;
                           // FALSE: position is being considered in search
 } position_t;
 
