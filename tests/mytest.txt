@@ -5,7 +5,7 @@ adjudicate = 400
 verbose = true
 
 player = player_1
-invoke = ../bin/leiserchess
+invoke = ../player/leiserchess
 fis = 1 .1
 
 player = player_2

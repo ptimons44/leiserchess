@@ -4,8 +4,6 @@
 #include "util.h"
 #include "zob.h"
 
-#define OFFSET(sq) (63-square_to_index(sq))
-#define PIECE_MASK(sq) (1UL << OFFSET(sq))
 
 board_t init_board() {
   // printf("started init\n");
@@ -70,7 +68,7 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   if (board->pieces & PIECE_MASK(sq)) {
     // piece is pawn
     piece.typ = PAWN;
-    piece.color = (board->colors>>OFFSET(sq)) & 1;
+    piece.color = (BLACK_MASK>>OFFSET(sq)) & 1;
     piece.pawn_ori = (ordinal_dir_t){
       .file_component = {.is_north = (board->v>>OFFSET(sq))&1}, 
       .rank_component = {.is_east = ((board->u>>OFFSET(sq))&1)}
@@ -125,7 +123,6 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   uint64_t mask = PIECE_MASK(sq);
   if (piece.typ == PAWN) {
     board->pieces |= mask;
-    board->colors ^= ((mask & board->colors) ^ (((uint64_t) piece.color) << OFFSET(sq)));
     board->v ^= ((mask & board->v) ^ (((uint64_t) piece.pawn_ori.file_component.is_north) << OFFSET(sq)));
     board->u ^= ((mask & board->u) ^ (((uint64_t) piece.pawn_ori.rank_component.is_east) << OFFSET(sq)));
   }

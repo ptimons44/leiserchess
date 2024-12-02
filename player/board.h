@@ -67,8 +67,7 @@ typedef struct {
 
   // pawns only
   uint64_t pieces;
-  uint64_t colors;
-
+  
   // shared
   // north for pawn
   // NE for monarch
