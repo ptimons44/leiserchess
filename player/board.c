@@ -82,10 +82,11 @@ piece_t get_piece_at(const board_t* board, square_t sq) {
   // printf("white monarch: %d, black monarch: %d\n", white_monarch.val, black_monarch.val);
   // instead of doing get_monarch_state, we can just verify that the square is not invalid_square, since 
   // that would be returned by the get_monarch function
-  if (sq.val != INVALID_SQUARE.val && ((white_monarch.val == sq.val) || 
-    (black_monarch.val == sq.val))) {
+  if (!square_eq(sq, INVALID_SQUARE) && 
+    (square_eq(white_monarch, sq) || square_eq(black_monarch, sq))) {
+    
     piece.typ = MONARCH;
-    piece.color = (white_monarch.val == sq.val)? WHITE : BLACK;
+    piece.color = square_eq(white_monarch, sq) ? WHITE : BLACK;
     int u = (board->u>>OFFSET(sq))&1;
     int v = (board->v>>OFFSET(sq))&1;
     cardinal_dir_t monarch_ori;
