@@ -35,7 +35,7 @@ int square_to_str(square_t sq, char* buf, size_t bufsize) {
 }
 
 int square_to_index(square_t sq) {
-  return ARR_WIDTH * (FIL_ORIGIN + sq.file) + RNK_ORIGIN + sq.rank;
+  return sq.val;
 }
 
 square_t get_midpoint(square_t a, square_t b) {
@@ -133,9 +133,7 @@ square_t take_ordinal_step(square_t sq, ordinal_dir_t step_dir) {
     return INVALID_SQUARE;
   }
 
-  return (square_t){.val = sq.val + get_file_offset(step_dir.file_component) +
-                           get_rank_offset(step_dir.rank_component),
-                    .is_invalid = 0};
+  return (square_t){.val = new_val, .is_invalid = 0};
 }
 
 ordinal_dir_t rotate_ordinal(ordinal_dir_t dir, rot_t rot) {
