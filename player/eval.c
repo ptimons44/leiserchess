@@ -306,6 +306,175 @@ int get_centrality(coord_t fil, coord_t rnk) {
 }
 
 // Static evaluation.  Returns score
+score_t old_eval(position_t* p, bool verbose) {
+  // seed rand_r with a value of 1, as per
+  // https://linux.die.net/man/3/rand_r
+  static __thread unsigned int seed = 1;
+  // verbose = true: print out components of score
+  ev_score_t score[2][NUM_HEURISTICS] = {0};
+  char sq_str[MAX_CHARS_IN_MOVE];
+  for (coord_t fil = 0; fil < BOARD_WIDTH; fil++) {
+    for (coord_t rnk = 0; rnk < BOARD_WIDTH; rnk++) {
+      square_t sq = square_of(fil, rnk);
+      piece_t piece = get_piece_at(&p->board, sq);
+      color_t c = piece.color;
+      if (verbose) {
+        square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
+      }
+      int centrality = get_centrality(fil, rnk);
+      switch (piece.typ) {
+        case EMPTY:
+          break;
+        case PAWN: {
+          // PMATerial heuristic: Bonus for each Pawn
+          update_int(&score[c][PMAT], 1);
+          if (verbose) {
+            printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
+                   sq_str);
+          }
+          // Pawn Distance to MONarch heuristic: sum of harmonic distance of
+          // player's pieces to their monarch
+          if (!square_eq(get_monarch(&p->board, c), INVALID_SQUARE)) {
+            float prox_bonus = h_dist(sq, get_monarch(&p->board, c));
+            update_float(&score[c][PDMON], prox_bonus);
+            if (verbose) {
+              printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
+                     color_to_str(c), sq_str);
+            }
+          }
+          // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
+          // player's pieces to opp monarch
+          if (!square_eq(get_monarch(&p->board, opp_color(c)),
+                         INVALID_SQUARE)) {
+            float prox_bonus = h_dist(sq, get_monarch(&p->board, opp_color(c)));
+            update_float(&score[c][PDOPP], prox_bonus);
+            if (verbose) {
+              printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
+                     color_to_str(c), sq_str);
+            }
+          }
+          // PMID heuristic: Pawns should try to be close to the center of
+          // the board to maximize usefulness
+          update_float(&score[c][PMID], centrality);
+          if (verbose) {
+            printf("PMID bonus %d for %s Pawn on %s\n", centrality,
+                   color_to_str(c), sq_str);
+          }
+          // PBLOCK heuristic: number of potential jumps that are blocked by the
+          // pawn touch rule
+          int blocked_squares = 0;
+          cardinal_dir_t cardinals[] = {
+              cardinal_of_file_dir(NORTH), cardinal_of_file_dir(SOUTH),
+              cardinal_of_rank_dir(EAST), cardinal_of_rank_dir(WEST)};
+          for (int jump_dir = 0; jump_dir < (int)COUNT_OF(cardinals);
+               jump_dir++) {
+            square_t dest = take_cardinal_step(sq, cardinals[jump_dir]);
+            for (int adjacent_dir = 0; adjacent_dir < (int)COUNT_OF(cardinals);
+                 adjacent_dir++) {
+              square_t adjacent =
+                  take_cardinal_step(dest, cardinals[adjacent_dir]);
+              if (!square_eq(adjacent, sq) &&
+                  get_piece_at(&p->board, adjacent).typ == PAWN &&
+                  get_piece_at(&p->board, adjacent).color == c) {
+                blocked_squares++;
+                break;
+              }
+            }
+          }
+          update_int(&score[c][PBLOCK], blocked_squares);
+          // PISO heuristic: number of pawns that are not protected in any way
+          // by another pawn
+          if (blocked_squares == 0) {
+            update_int(&score[c][PISO], -1);
+          }
+          // PBOX heuristic: number of pawns in bounding box containing both
+          // monarchs
+          square_t white_monarch = get_monarch(&p->board, WHITE);
+          square_t black_monarch = get_monarch(&p->board, BLACK);
+          if (!square_eq(white_monarch, INVALID_SQUARE) &&
+              !square_eq(black_monarch, INVALID_SQUARE)) {
+            if ((rnk_of(sq) <= rnk_of(white_monarch) ||
+                 rnk_of(sq) <= rnk_of(black_monarch)) &&
+                (rnk_of(sq) >= rnk_of(white_monarch) ||
+                 rnk_of(sq) >= rnk_of(black_monarch)) &&
+                (fil_of(sq) <= fil_of(white_monarch) ||
+                 fil_of(sq) <= fil_of(black_monarch)) &&
+                (fil_of(sq) >= fil_of(white_monarch) ||
+                 fil_of(sq) >= fil_of(black_monarch))) {
+              update_int(&score[c][PBOX], 1);
+            }
+          }
+          break;
+        }
+        case MONARCH: {
+          // MFACE heuristic
+          float kface_bonus = mface(p, fil, rnk);
+          update_float(&score[c][MFACE], kface_bonus);
+          if (verbose) {
+            printf("MFACE bonus %.2f for %s Monarch on %s\n", kface_bonus,
+                   color_to_str(c), sq_str);
+          }
+          // MCEDE heuristic
+          float penalty = mcede(p, fil, rnk);
+          update_float(&score[c][MCEDE], penalty);
+          if (verbose) {
+            printf("MCEDE penalty %.2f for %s Monarch on %s\n", penalty,
+                   color_to_str(c), sq_str);
+          }
+          // MMID heuristic
+          update_int(&score[c][MMID], centrality);
+          if (verbose) {
+            printf("MMID bonus %d for %s Monarch on %s\n", centrality,
+                   color_to_str(c), sq_str);
+          }
+          break;
+        }
+        case INVALID:
+          break;
+        default:
+          tbassert(false, "Jose says: no way!\n");  // No way, Jose!
+      }
+    }
+  }
+  // LASER_COVERAGE heuristic
+  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
+  int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
+                                 MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
+                                 PMID_weight,  MMID_weight,  PBLOCK_weight,
+                                 PISO_weight,  PBOX_weight};
+  ev_score_t total_score[2] = {0};
+  for (color_t c = 0; c <= 1; c++) {
+    for (int i = 0; i < NUM_HEURISTICS; i++) {
+      ev_score_t bonus = apply_weight(score[c][i], weights[i]);
+      if (verbose) {
+        printf("Total %s score of %d for %s\n", heuristic_strs[i],
+               get(score[c][i]), color_to_str(c));
+      }
+      update_ev_score(&total_score[c], bonus);
+      if (verbose) {
+        printf("Final %s contribution of %d for %s\n", heuristic_strs[i],
+               get(bonus), color_to_str(c));
+      }
+    }
+  }
+  int32_t tot = get(total_score[WHITE]) - get(total_score[BLACK]);
+  if (RANDOMIZE) {
+    int z = rand_r(&seed) % (RANDOMIZE * 2 + 1);
+    int randomness = z - RANDOMIZE;
+    tot = tot + randomness;
+    if (verbose) {
+      printf("Randomness of %d added\n",
+             randomness * (1 - 2 * color_to_move_of(p)));
+    }
+  }
+  if (color_to_move_of(p) == BLACK) {
+    tot = -tot;
+  }
+  return tot / EV_SCORE_RATIO;
+}
+
+// Static evaluation.  Returns score
 // BATMAN NOTE: Is this verbose check compiling into assembly? Seems like this would be a needless slowdown.
 score_t eval(position_t* p, bool verbose) {
   // seed rand_r with a value of 1, as per
@@ -587,6 +756,7 @@ score_t eval(position_t* p, bool verbose) {
 
   score_t final_score = tot / EV_SCORE_RATIO;
 
+  // FOR TESTING ONLY!
   // score_t old_score = old_eval(p, false);
 
   // tbassert(final_score == old_score, "Should be equal\n");

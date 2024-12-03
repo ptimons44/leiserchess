@@ -47,7 +47,7 @@ get_monarch_state(const board_t* board, color_t c) {
 
 // Checks if there is a pawn at the given square
 __attribute__((always_inline)) bool is_pawn(const board_t* board, square_t sq){
-  return board->pieces & PIECE_MASK(sq);
+  return (sq.is_invalid) ? false : board->pieces & PIECE_MASK(sq);
 }
 
 // Checks if the given square is black or white (board is irrelevant lmao)
