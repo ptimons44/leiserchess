@@ -34,3 +34,15 @@ __attribute__((always_inline)) uint64_t swap_color_to_move(uint64_t zob_key) { r
 __attribute__((always_inline)) uint64_t toggle_piece(uint64_t zob_key, square_t sq, piece_t piece) {
   return zob_key ^ zob[square_to_index(sq)][piece_index(piece)];
 }
+
+__attribute__((always_inline)) uint64_t toggle_pawn(uint64_t zob_key, square_t sq, color_t c, ordinal_dir_t ori) {
+  return zob_key ^ zob[square_to_index(sq)][(((int)c) << 4) | (((int) PAWN) << 2) | ((int) ordinal_dir_to_index(ori))];
+}
+
+__attribute__((always_inline)) uint64_t toggle_monarch(uint64_t zob_key, square_t sq, color_t c, cardinal_dir_t ori) {
+  return zob_key ^ zob[square_to_index(sq)][(((int)c) << 4) | (((int) MONARCH) << 2) | ((int) cardinal_dir_to_index(ori))];
+}
+
+__attribute__((always_inline)) uint64_t toggle_empty(uint64_t zob_key, square_t sq) {
+  return zob_key ^ zob[square_to_index(sq)][0];
+}
