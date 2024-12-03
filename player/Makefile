@@ -29,6 +29,13 @@ endif
 OBJ := $(SRC:.c=.o)
 DEP := $(OBJ:%.o=%.d)
 
+UNAME := $(shell uname)
+LOCAL := 0
+ENGAGING := 0
+DEBUG := 0
+FLTO := 0
+VERBOSE := 0
+
 COMMONFLAGS := -Wall -Werror -Wextra
 CFLAGS := $(COMMONFLAGS) -std=gnu99 -g
 LDFLAGS := $(COMMONFLAGS) -fuse-ld=lld -static -pthread -lm -ldl
@@ -76,7 +83,9 @@ ifeq ($(VERBOSE),1)
 endif
 
 # DO NOT MODIFY THE ARCHITECTURES
-ifeq ($(LOCAL),0)
+ifeq ($(ENGAGING),1)
+	CFLAGS += -march=sandybridge
+else ifeq ($(LOCAL),0)
 	# You will be graded on haswell.
 	CFLAGS += -march=x86-64-v4
 else ifeq ($(UNAME),Darwin)
@@ -120,11 +129,11 @@ ifeq ($(FUNCANALYSIS),1)
 endif
 
 # Link the leiserchess binary
-$(TARGET): $(OBJ) $(TOOL)
-	$(CC) $(LDFLAGS) $(CSI_FLAG) $^ -o $@
+$(TARGET): $(OBJ)
+	$(CC) $(LDFLAGS) $^ -o $@
 
 %.o: %.c Makefile
-	$(CC) $(CFLAGS) $(CSI_FLAG) -MMD -c $< -o $@
+	$(CC) $(CFLAGS) -MMD -c $< -o $@
 
 -include $(DEP)
 
