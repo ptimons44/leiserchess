@@ -9,3 +9,6 @@
 | leiserchess_b153c3d | first round of changes to eval included |
 | leiserchess_5eb99af | iterating through just pawns and monarchs working |
 | leiserchess_97f361e | movegen bit tricks |
+| leiserchess_d0a3fcd | Added Inlining |
+| leiserchess_f27f103 | optimized lasers & get_piece calls - lasers on |
+| leiserchess_10a96f0 | optimized lasers & get_piece calls - lasers off |
