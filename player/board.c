@@ -108,9 +108,23 @@ piece_t get_piece_at(const board_t* board, const square_t sq) {
 }
 
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
-  piece_t old_piece = get_piece_at(board, sq);
-  board->zob_key = toggle_piece(
-      toggle_piece(board->zob_key, sq, old_piece), sq, piece);
+  square_t white_monarch, black_monarch;
+  bool is_monarch = false;
+  if (board->pieces & PIECE_MASK(sq)) {
+    board->zob_key =
+        toggle_piece(board->zob_key, sq, get_pawn_piece_at(board, sq));
+  } else if (square_eq(white_monarch = get_monarch(board, WHITE), sq) ||
+             square_eq(black_monarch = get_monarch(board, BLACK), sq)) {
+    is_monarch = true;
+    board->zob_key = toggle_piece(
+        board->zob_key, sq,
+        get_monarch_piece_at(board,
+                             square_eq(white_monarch, sq) ? WHITE : BLACK, sq));
+  } else {
+    board->zob_key = toggle_piece(board->zob_key, sq, (piece_t){.typ = EMPTY});
+  }
+
+  board->zob_key = toggle_piece(board->zob_key, sq, piece);
 
   uint64_t mask = PIECE_MASK(sq);
   if (piece.typ == PAWN) {
@@ -160,9 +174,10 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
 
     // TODO: check if monarchs need to be emptied here, or if a different function can be 
     // responsible for monarch invalidation
-    if (old_piece.typ == MONARCH) {
+    if (is_monarch) {
       // printf("invalidating monarch\n");
-      board->monarchs[old_piece.color] = 0; // lose rest of monarch bits because the piece becomes invalid
+      board->monarchs[square_eq(white_monarch, sq) ? WHITE : BLACK] =
+          0;  // lose rest of monarch bits because the piece becomes invalid
     }
 
   }
