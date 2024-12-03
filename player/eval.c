@@ -607,11 +607,8 @@ score_t eval(position_t* p, bool verbose) {
     square_t sq = (square_t){.val=position}; 
     coord_t fil = fil_of(sq);
     coord_t rnk = rnk_of(sq);
-    piece_t piece = get_pawn_piece_at(
-        &p->board, sq);  // BATMAN NOTE: Would be good to change this to be a
-                         // function specifically for pawns.
 
-    color_t c = piece.color;
+    color_t c = is_color(sq, WHITE) ? WHITE : BLACK;
         
     if (verbose) {
       square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
@@ -756,7 +753,7 @@ score_t eval(position_t* p, bool verbose) {
 
   score_t final_score = tot / EV_SCORE_RATIO;
 
-  // FOR TESTING ONLY!
+  // // FOR TESTING ONLY!
   // score_t old_score = old_eval(p, false);
 
   // tbassert(final_score == old_score, "Should be equal\n");
