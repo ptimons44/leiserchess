@@ -126,7 +126,7 @@ __attribute__((always_inline)) bool is_pawn(const board_t* board, square_t sq);
                                                                rot_t rot);
 
 laser_t get_laser_origin(const board_t* board, color_t c);
-void step_laser(const board_t* board, laser_t* laser);
+__attribute__((always_inline)) void step_laser(const board_t* board, laser_t* laser);
 
  __attribute__((always_inline)) const char* color_to_str(
     color_t c);

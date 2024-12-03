@@ -1,17 +1,13 @@
 cpus = 1
-game_rounds = 150
+game_rounds = 40
 title = basic
 adjudicate = 200
 verbose = false
 
-player = og
-invoke = ../bin/leiserchess_ac74c87
+player = curr
+invoke = ../player/no_inline
 fis = 1.5 .15
 
-player = shortcircuit
+player = inlined
 invoke = ../player/leiserchess
-fis = 1.5 .15
-
-player = nogetcalls
-invoke = ../player/nogetcalls
 fis = 1.5 .15
