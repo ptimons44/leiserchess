@@ -4,6 +4,7 @@
 #include "util.h"
 #include "zob.h"
 
+#define MONARCH_CARDINAL_DIR_INDEX(u, v) ((u << 1) | v)
 
 board_t init_board() {
   // printf("started init\n");
@@ -52,6 +53,28 @@ __attribute__((always_inline)) square_t get_monarch(const board_t* board,
              ? (square_t){.val = board->monarchs[c] & MONARCH_POSITION_MASK,
                           .is_invalid = 0}
              : INVALID_SQUARE;
+}
+
+// Gets the pawn piece at a square. Assumes that there is a pawn at the square
+__attribute__((always_inline)) piece_t get_pawn_piece_at(const board_t* board,
+                                                         square_t sq) {
+  return (piece_t){
+      .typ = PAWN,
+      .color = (BLACK_MASK >> OFFSET(sq)) & 1, // Check if I can always pass this in
+      .pawn_ori = (ordinal_dir_t){
+          .file_component = {.is_north = ((board->v >> OFFSET(sq)) & 1)},
+          .rank_component = {.is_east = ((board->u >> OFFSET(sq)) & 1)}}};
+}
+
+// Gets the monarch piece at a square. Assumes that there is a live monarch at
+// the square
+__attribute__((always_inline)) piece_t
+get_monarch_piece_at(const board_t* board, const color_t c, const square_t sq) {
+  return (piece_t){
+      .typ = MONARCH,
+      .color = c,
+      .monarch_ori = monarch_ori_table[MONARCH_CARDINAL_DIR_INDEX(
+          ((board->u >> OFFSET(sq)) & 1), ((board->v >> OFFSET(sq)) & 1))]};
 }
 
 piece_t get_piece_at(const board_t* board, square_t sq) {
@@ -215,10 +238,13 @@ __attribute__((always_inline)) void rotate_piece(piece_t* p, rot_t rot) {
 
 laser_t get_laser_origin(const board_t* board, color_t c) {
   square_t sq = get_monarch(board, c);
-  piece_t piece = get_piece_at(board, sq);
-  if (piece.typ == EMPTY || piece.typ == INVALID) {
-    return (laser_t){.sq = INVALID_SQUARE};
-  }
+  piece_t piece = get_monarch_piece_at(board, c, sq);
+
+  // Assume that the monarch is alive
+  // if (piece.typ == EMPTY || piece.typ == INVALID) {
+  //   return (laser_t){.sq = INVALID_SQUARE};
+  // }
+
   tbassert(piece.typ == MONARCH, "ptype: %d\n", piece.typ);
   return (laser_t){.sq = sq, .beam_dir = piece.monarch_ori, .is_hit = false};
 }

@@ -254,9 +254,17 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
   check_valid_square(from_sq);
   check_valid_square(to_sq);
 
-  toggle_color_to_move(&out->board);
+  piece_t from_piece;
 
-  piece_t from_piece = get_piece_at(&out->board, from_sq);
+  // THe from_sq must have a piece
+  if (square_eq(from_sq, get_monarch(&out->board, out->board.color_to_move))) {
+    from_piece =
+        get_monarch_piece_at(&out->board, out->board.color_to_move, from_sq);
+  } else {
+    from_piece = get_pawn_piece_at(&out->board, from_sq);
+  }
+
+  toggle_color_to_move(&out->board);
 
   if (!square_eq(to_sq, from_sq)) {  // move, not rotation
     set_piece_at(&out->board, from_sq, NULL_PIECE);

@@ -87,6 +87,13 @@ enum monarch_direction { NORTH_M, EAST_M, SOUTH_M, WEST_M };
 typedef enum monarch_state monarch_state_t;
 typedef enum monarch_direction monarch_direction_t;
 
+static const cardinal_dir_t monarch_ori_table[4] = {
+    {.is_file_dir = false, .rank_dir = WEST},  // index 0 (u=0, v=0)
+    {.is_file_dir = true, .file_dir = NORTH},  // index 1 (u=0, v=1)
+    {.is_file_dir = true, .file_dir = SOUTH},  // index 2 (u=1, v=0)
+    {.is_file_dir = false, .rank_dir = EAST},  // index 3 (u=1, v=1)
+};
+
 monarch_direction_t get_monarch_direction(const board_t* board, color_t c);
 __attribute__((always_inline)) monarch_state_t
 get_monarch_state(const board_t* board, color_t c);
@@ -98,6 +105,12 @@ typedef struct __attribute__((__packed__)) {
 } laser_t;
 
 board_t init_board();
+__attribute__((always_inline)) piece_t get_pawn_piece_at(const board_t* board,
+                                                      square_t sq);
+
+__attribute__((always_inline)) piece_t
+get_monarch_piece_at(const board_t* board, const color_t c, const square_t sq);
+
 piece_t get_piece_at(const board_t* board, square_t sq);
 void set_piece_at(board_t* board, square_t sq, piece_t piece);
 __attribute__((always_inline)) void toggle_color_to_move(

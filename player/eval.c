@@ -235,9 +235,8 @@ float laser_coverage(position_t* p, color_t color) {
   square_t monarch_sq = get_monarch(&p->board, color);
   // get square of opposing monarch
   square_t opp_monarch_sq = get_monarch(&p->board, opp_color(color));
-  // if both monarchs are alive
-  if (get_piece_at(&p->board, monarch_sq).typ == MONARCH &&
-      get_piece_at(&p->board, opp_monarch_sq).typ == MONARCH) {
+  if (get_monarch_state(&p->board, color) &&
+      get_monarch_state(&p->board, opp_color(color))) {
     // add in everything on board
     for (coord_t fil = 0; fil < BOARD_WIDTH; ++fil) {
       for (coord_t rnk = 0; rnk < BOARD_WIDTH; ++rnk) {
@@ -255,7 +254,7 @@ float laser_coverage(position_t* p, color_t color) {
 
   // add in off-board weights
   // add in top row
-  if (get_piece_at(&p->board, opp_monarch_sq).typ == MONARCH) {
+  if (get_monarch_state(&p->board, opp_color(color))) {
     coord_t rnk = -1;
     coord_t fil;
     for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
@@ -350,9 +349,11 @@ score_t eval(position_t* p, bool verbose) {
 
   // BATMAN NOTE: You can eventually parallelize the white and black calculations.
   if (white_monarch_alive && black_monarch_alive) {
-    piece_t white_monarch_piece = get_piece_at(&p->board, white_monarch);
+    piece_t white_monarch_piece =
+        get_monarch_piece_at(&p->board, WHITE, white_monarch);
     square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
-    piece_t black_monarch_piece = get_piece_at(&p->board, black_monarch);
+    piece_t black_monarch_piece =
+        get_monarch_piece_at(&p->board, BLACK, black_monarch);
     square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
 
     white_rnk = rnk_of(white_monarch); 
@@ -437,8 +438,10 @@ score_t eval(position_t* p, bool verbose) {
     square_t sq = (square_t){.val=position}; 
     coord_t fil = fil_of(sq);
     coord_t rnk = rnk_of(sq);
-    piece_t piece = get_piece_at(&p->board, sq); // BATMAN NOTE: Would be good to change this to be a function specifically for pawns.
-    
+    piece_t piece = get_pawn_piece_at(
+        &p->board, sq);  // BATMAN NOTE: Would be good to change this to be a
+                         // function specifically for pawns.
+
     color_t c = piece.color;
         
     if (verbose) {
