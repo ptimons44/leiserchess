@@ -223,7 +223,7 @@ laser_t get_laser_origin(const board_t* board, color_t c) {
   return (laser_t){.sq = sq, .beam_dir = piece.monarch_ori, .is_hit = false};
 }
 
-void step_laser(const board_t* board, laser_t* laser) {
+__attribute__((always_inline)) void step_laser(const board_t* board, laser_t* laser) {
   if (laser->is_hit || square_eq(laser->sq, INVALID_SQUARE)) return;
 
   laser->sq = take_cardinal_step(laser->sq, laser->beam_dir);

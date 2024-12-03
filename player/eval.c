@@ -245,12 +245,9 @@ float laser_coverage(position_t* p, color_t color) {
         if (coverage_map[square_to_index(sq)] < FLT_MAX) {
           tbassert(mult_dist(sq, opp_monarch_sq) > 0,
                    "mult_distance must be positive");
-
-          result += FAST_DISTANCE[abs(fil - fil_of(monarch_sq))][abs(rnk - rnk_of(monarch_sq))] / (coverage_map[square_to_index(sq)]);
-          
-          // result += (((manhattan_dist(monarch_sq, sq)) /
-          //             (coverage_map[square_to_index(sq)]))) *
-          //           mult_dist(sq, opp_monarch_sq);
+          result += (((manhattan_dist(monarch_sq, sq)) /
+                      (coverage_map[square_to_index(sq)]))) *
+                    mult_dist(sq, opp_monarch_sq);
         }
       }
     }
@@ -548,8 +545,8 @@ score_t eval(position_t* p, bool verbose) {
   }
 
   // LASER_COVERAGE heuristic
-  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
-  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
+  update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
 
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
