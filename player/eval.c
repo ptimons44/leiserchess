@@ -245,9 +245,12 @@ float laser_coverage(position_t* p, color_t color) {
         if (coverage_map[square_to_index(sq)] < FLT_MAX) {
           tbassert(mult_dist(sq, opp_monarch_sq) > 0,
                    "mult_distance must be positive");
-          result += (((manhattan_dist(monarch_sq, sq)) /
-                      (coverage_map[square_to_index(sq)]))) *
-                    mult_dist(sq, opp_monarch_sq);
+
+          result += FAST_DISTANCE[abs(fil - fil_of(monarch_sq))][abs(rnk - rnk_of(monarch_sq))] / (coverage_map[square_to_index(sq)]);
+          
+          // result += (((manhattan_dist(monarch_sq, sq)) /
+          //             (coverage_map[square_to_index(sq)]))) *
+          //           mult_dist(sq, opp_monarch_sq);
         }
       }
     }

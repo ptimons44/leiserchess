@@ -225,33 +225,10 @@ laser_t get_laser_origin(const board_t* board, color_t c) {
 
 void step_laser(const board_t* board, laser_t* laser) {
   if (laser->is_hit || square_eq(laser->sq, INVALID_SQUARE)) return;
-  
-  // check that the laser is still on the board
-  if (laser->beam_dir.is_file_dir) {
-    // N or S
-    if (laser->beam_dir.file_dir.is_north && (rnk_of(laser->sq) == 7)) {
-      laser->sq = INVALID_SQUARE;
-      return;
-    }
-    if (!laser->beam_dir.file_dir.is_north && (rnk_of(laser->sq) == 0)) {
-      laser->sq = INVALID_SQUARE;
-      return;
-    }
-  }
-  else {
-    // E or W
-    if (laser->beam_dir.rank_dir.is_east && (fil_of(laser->sq) == 7)) {
-      laser->sq = INVALID_SQUARE;
-      return;
-    }
-    if (!laser->beam_dir.rank_dir.is_east && (fil_of(laser->sq) == 0)) {
-      laser->sq = INVALID_SQUARE;
-      return;
-    }
-  }
 
   laser->sq = take_cardinal_step(laser->sq, laser->beam_dir);
   piece_t piece = get_piece_at(board, laser->sq);
+  
   switch (piece.typ) {
     case EMPTY:
       break;
@@ -275,6 +252,7 @@ void step_laser(const board_t* board, laser_t* laser) {
       break;
     case INVALID:  // Ran off edge of board
       laser->sq = INVALID_SQUARE;
+      // printf("It was invalid\n");
       break;
     default:  // Shouldn't happen, man!
       tbassert(false, "Like porkchops and whipped cream.\n");

@@ -75,13 +75,19 @@ __attribute__((always_inline)) int get_file_offset(file_dir_t dir) {
 __attribute__((always_inline)) int get_rank_offset(rank_dir_t dir) { return (dir.is_east) ? 1 : -1; }
 
 __attribute__((always_inline)) square_t take_cardinal_step(square_t sq, cardinal_dir_t step_dir) {
+  // Bit hack for checking if moving out of bounds. 56 - top 3 bits. 7 - bottom 3 bits
+  uint8_t mask = step_dir.is_file_dir ? 56 : 7;
+
+  // Checks relevant bits to see if it will go out of bounds in the next turn (is_north & is_east are equivalent)
+  bool is_invalid = (!((sq.val & mask) ^ (step_dir.file_dir.is_north != step_dir.is_file_dir ? mask : 0)));
+  
+  if (is_invalid){
+    return INVALID_SQUARE;
+  }
+  
   uint8_t new_val =
       sq.val + (step_dir.is_file_dir ? get_file_offset(step_dir.file_dir)
                                      : get_rank_offset(step_dir.rank_dir));
-
-  if (new_val < 0 || new_val >= ARR_SIZE) {
-    return INVALID_SQUARE;
-  }
 
   return (square_t){.val = new_val, .is_invalid = 0};
 }
