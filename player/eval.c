@@ -504,9 +504,7 @@ score_t eval(position_t* p, bool verbose) {
             adjacent_dir++) {
         square_t adjacent =
             take_cardinal_step(dest, cardinals[adjacent_dir]);
-        if (!square_eq(adjacent, sq) &&
-            get_piece_at(&p->board, adjacent).typ == PAWN &&
-            get_piece_at(&p->board, adjacent).color == c) {
+        if (!square_eq(adjacent, sq) && is_pawn(&p->board, adjacent) && is_color(adjacent, c)) {
           blocked_squares++;
           break;
         }

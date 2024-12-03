@@ -220,8 +220,14 @@ int generate_all_with_color(position_t* p, sortable_move_t* sortable_move_list,
 void update_victim(position_t* p, square_t sq) {
   VERBOSE_LOG_POSITION(1, "Before:\n", p);
   check_valid_square(sq);
+  piece_t piece;
+  if (is_pawn(&p->board, sq)){
+    piece = get_pawn_piece_at(&p->board, sq);
+  } else {
+    // Should always be a monarch?
+    piece = get_monarch_piece_at(&p->board, is_color(sq, BLACK), sq);
+  }
 
-  piece_t piece = get_piece_at(&p->board, sq);
   // remove victim
   p->victims.removed[p->victims.count++] = piece;
   set_piece_at(&p->board, sq, NULL_PIECE);

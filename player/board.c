@@ -45,6 +45,17 @@ get_monarch_state(const board_t* board, color_t c) {
   return ((board->monarchs[c] & MONARCH_IS_ALIVE_MASK)) ? ALIVE : DEAD;
 }
 
+// Checks if there is a pawn at the given square
+__attribute__((always_inline)) bool is_pawn(const board_t* board, square_t sq){
+  return board->pieces & PIECE_MASK(sq);
+}
+
+// Checks if the given square is black or white (board is irrelevant lmao)
+__attribute__((always_inline)) bool is_color(square_t sq, color_t c){
+  // Have to compare to white to convert to bool
+  return ((c ? BLACK_MASK : WHITE_MASK) & PIECE_MASK(sq));
+}
+
 
 // TODO: If monarch is removed from the game, it must be set to INVALID_SQUARE
 __attribute__((always_inline)) square_t get_monarch(const board_t* board,
@@ -84,7 +95,7 @@ piece_t get_piece_at(const board_t* board, const square_t sq) {
   }
 
   // Check if the piece is a pawn
-  if (board->pieces & PIECE_MASK(sq)) {
+  if (is_pawn(board, sq)){
     return get_pawn_piece_at(board, sq);
   }
 
@@ -110,7 +121,7 @@ piece_t get_piece_at(const board_t* board, const square_t sq) {
 void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   square_t white_monarch, black_monarch;
   bool is_monarch = false;
-  if (board->pieces & PIECE_MASK(sq)) {
+  if (is_pawn(board, sq)) {
     board->zob_key =
         toggle_piece(board->zob_key, sq, get_pawn_piece_at(board, sq));
   } else if (square_eq(white_monarch = get_monarch(board, WHITE), sq) ||
@@ -205,7 +216,7 @@ uint64_t recompute_zob(const board_t* board) {
   return recomputed_key;
 }
 
-void check_board_zob(const board_t* board) {
+__attribute__((always_inline)) void check_board_zob(const board_t* board) {
   tbassert(board->zob_key == recompute_zob(board),
            "board->zob_key: %" PRIu64 ", zob-key: %" PRIu64 "\n",
            board->zob_key, recompute_zob(board));

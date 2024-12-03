@@ -115,9 +115,12 @@ piece_t get_piece_at(const board_t* board, const square_t sq);
 void set_piece_at(board_t* board, square_t sq, piece_t piece);
 __attribute__((always_inline)) void toggle_color_to_move(
     board_t* board);
-void check_board_zob(const board_t* board);
+__attribute__((always_inline)) void check_board_zob(const board_t* board);
  __attribute__((always_inline)) square_t
 get_monarch(const board_t* board, color_t c);
+
+__attribute__((always_inline)) bool is_color(square_t sq, color_t c);
+__attribute__((always_inline)) bool is_pawn(const board_t* board, square_t sq);
 
  __attribute__((always_inline)) void rotate_piece(piece_t* p,
                                                                rot_t rot);
