@@ -358,10 +358,7 @@ static bool search_process_score(searchNode* node, move_t mv, int mv_index,
       // typ must be a pawn or monarch since from_sq must have a piece, so just
       // check if its a monarch
       ptype_t typ =
-          square_eq(mv.from_sq, get_monarch(&node->position.board,
-                                            node->position.board.color_to_move))
-              ? MONARCH
-              : PAWN;
+          node->position.board.pieces & PIECE_MASK(mv.from_sq) ? PAWN : MONARCH;
 
       killer_info_t killer_info = killer_info_of(mv, typ);
       if (!killer_info_eq(killer_info, killer[KMT(node->ply, 0)]) &&

@@ -106,12 +106,12 @@ typedef struct __attribute__((__packed__)) {
 
 board_t init_board();
 __attribute__((always_inline)) piece_t get_pawn_piece_at(const board_t* board,
-                                                      square_t sq);
+                                                      const square_t sq);
 
 __attribute__((always_inline)) piece_t
 get_monarch_piece_at(const board_t* board, const color_t c, const square_t sq);
 
-piece_t get_piece_at(const board_t* board, square_t sq);
+piece_t get_piece_at(const board_t* board, const square_t sq);
 void set_piece_at(board_t* board, square_t sq, piece_t piece);
 __attribute__((always_inline)) void toggle_color_to_move(
     board_t* board);
