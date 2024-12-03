@@ -57,10 +57,11 @@ __attribute__((always_inline)) square_t get_monarch(const board_t* board,
 
 // Gets the pawn piece at a square. Assumes that there is a pawn at the square
 __attribute__((always_inline)) piece_t get_pawn_piece_at(const board_t* board,
-                                                         square_t sq) {
+                                                         const square_t sq) {
   return (piece_t){
       .typ = PAWN,
-      .color = (BLACK_MASK >> OFFSET(sq)) & 1, // Check if I can always pass this in
+      .color =
+          (BLACK_MASK >> OFFSET(sq)) & 1,  // Check if I can always pass this in
       .pawn_ori = (ordinal_dir_t){
           .file_component = {.is_north = ((board->v >> OFFSET(sq)) & 1)},
           .rank_component = {.is_east = ((board->u >> OFFSET(sq)) & 1)}}};
@@ -77,63 +78,31 @@ get_monarch_piece_at(const board_t* board, const color_t c, const square_t sq) {
           ((board->u >> OFFSET(sq)) & 1), ((board->v >> OFFSET(sq)) & 1))]};
 }
 
-piece_t get_piece_at(const board_t* board, square_t sq) {
-
+piece_t get_piece_at(const board_t* board, const square_t sq) {
   if (square_eq(sq, INVALID_SQUARE)) {
     return (piece_t){.typ = INVALID};
   }
 
-  // printf("get piece at %d\n", square_to_index(sq));
-  // return board->pieces[square_to_index(sq)];
-  piece_t piece;
-
   // Check if the piece is a pawn
   if (board->pieces & PIECE_MASK(sq)) {
-    // piece is pawn
-    piece.typ = PAWN;
-    piece.color = (BLACK_MASK>>OFFSET(sq)) & 1;
-    piece.pawn_ori = (ordinal_dir_t){
-      .file_component = {.is_north = (board->v>>OFFSET(sq))&1}, 
-      .rank_component = {.is_east = ((board->u>>OFFSET(sq))&1)}
-      };
-    return piece;
+    return get_pawn_piece_at(board, sq);
   }
 
-  // check if piece is monarch. 
+  // check if piece is monarch.
   square_t white_monarch = get_monarch(board, WHITE);
   square_t black_monarch = get_monarch(board, BLACK);
-  // printf("white monarch: %d, black monarch: %d\n", white_monarch.val, black_monarch.val);
-  // instead of doing get_monarch_state, we can just verify that the square is not invalid_square, since 
-  // that would be returned by the get_monarch function
-  if (!square_eq(sq, INVALID_SQUARE) && 
-    (square_eq(white_monarch, sq) || square_eq(black_monarch, sq))) {
-    
-    piece.typ = MONARCH;
-    piece.color = square_eq(white_monarch, sq) ? WHITE : BLACK;
-    int u = (board->u>>OFFSET(sq))&1;
-    int v = (board->v>>OFFSET(sq))&1;
-    cardinal_dir_t monarch_ori;
-    if (u & v) {
-      monarch_ori = (cardinal_dir_t){.is_file_dir= false, .rank_dir = EAST};
-    }
-    else if (u) {
-      monarch_ori = (cardinal_dir_t){.is_file_dir = true, .file_dir = SOUTH};
-    }
-    else if (v) {
-      monarch_ori = (cardinal_dir_t){.is_file_dir = true, .file_dir = NORTH};
-    }
-    else {
-      tbassert((u==0) && (v==0), "u: %d, v: %d\n", u, v);
-      monarch_ori = (cardinal_dir_t){.is_file_dir= false, .rank_dir = WEST};
-    }
-    piece.monarch_ori = monarch_ori;
-    return piece;
+
+  // instead of doing get_monarch_state, we can just verify
+  // that the square is not invalid_square, since that would be returned by the
+  // get_monarch function
+  if (!square_eq(sq, INVALID_SQUARE) &&
+      (square_eq(white_monarch, sq) || square_eq(black_monarch, sq))) {
+    return get_monarch_piece_at(
+        board, square_eq(white_monarch, sq) ? WHITE : BLACK, sq);
   }
-  
+
   // else the piece is empty
-  piece.typ = EMPTY;
-  piece.color = 0;
-  return piece;
+  return (piece_t){.color = 0, .typ = EMPTY};
 
   // ignore case when piece in INVALID since we do not use padding / sentinels
 }
