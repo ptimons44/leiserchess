@@ -113,9 +113,22 @@ void move_history_to_str(const position_t* p, int level) {
 // c : Color of monarch shooting laser.
 square_t fire_laser(const position_t* p, color_t c) {
   laser_t laser = get_laser_origin(&p->board, c);
-  while (!square_eq(laser.sq, INVALID_SQUARE) && !laser.is_hit) {
-    step_laser(&p->board, &laser);
-  }
+  #ifdef DEBUG // run original implementation and compare
+    laser_t multi_laser = get_laser_origin(&p->board, c);
+
+    while (!square_eq(laser.sq, INVALID_SQUARE) && !laser.is_hit) {
+      step_laser(&p->board, &laser);
+      multi_step_laser(&p->board, &multi_laser);
+    }
+
+    // check if equal
+    tbassert((laser.is_hit == multi_laser.is_hit), "is hit not equal. Multi: %d, correct: %d. Multi is invalid %d, correct is invalid %d\n", square_to_index(multi_laser.sq), square_to_index(laser.sq), square_eq(INVALID_SQUARE, multi_laser.sq), square_eq(INVALID_SQUARE, laser.sq));
+    tbassert((square_eq(multi_laser.sq, laser.sq)), "Lasers were not equal. Multi: %d, correct: %d\n", square_to_index(multi_laser.sq), square_to_index(laser.sq));
+  #else  // Release mode
+    while (!square_eq(laser.sq, INVALID_SQUARE) && !laser.is_hit) {
+      multi_step_laser(&p->board, &laser);
+    }
+  #endif
   return laser.sq;
 }
 

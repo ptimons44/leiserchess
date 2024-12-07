@@ -290,7 +290,97 @@ __attribute__((always_inline)) void step_laser(const board_t* board, laser_t* la
       break;
     case INVALID:  // Ran off edge of board
       laser->sq = INVALID_SQUARE;
-      // printf("It was invalid\n");
+      break;
+    default:  // Shouldn't happen, man!
+      tbassert(false, "Like porkchops and whipped cream.\n");
+      break;
+  }
+}
+
+__attribute__((always_inline)) void multi_step_laser(const board_t* board, laser_t* laser) {
+    if (laser->is_hit || square_eq(laser->sq, INVALID_SQUARE)) return;
+    #ifdef DEBUG
+      square_t og = laser->sq;
+    #endif
+
+    uint64_t pieces_and_monarchs = board->pieces;
+    pieces_and_monarchs |= 1ULL << (63 - board->monarchs[WHITE]);
+    pieces_and_monarchs |= 1ULL << (63 - board->monarchs[BLACK]);
+
+    uint8_t row;
+    uint8_t start_pos;
+
+    if (laser->beam_dir.is_file_dir){
+      start_pos = rnk_of(laser->sq);
+      uint64_t t = transpose_board(pieces_and_monarchs);
+      row = ((uint8_t*)&t)[7 - fil_of(laser->sq)];
+            
+      if (!laser->beam_dir.file_dir.is_north){
+        start_pos = 7 - start_pos;
+        row = REVERSE_BYTE[row];
+      }
+    } else {
+      start_pos = 7 - fil_of(laser->sq);
+      row = ((uint8_t*)&pieces_and_monarchs)[rnk_of(laser->sq)];
+      
+      if (laser->beam_dir.rank_dir.is_east){
+        start_pos = 7 - start_pos;
+        row = REVERSE_BYTE[row];
+      }
+    }
+
+    if (start_pos == 7) {
+       laser->sq = INVALID_SQUARE;
+       return;
+    }
+
+    uint8_t hit_idx = STEP_LASER_TABLE[row][start_pos];
+
+    if (hit_idx == 255){
+      laser->sq = INVALID_SQUARE;
+      return;
+    }
+
+    // Re-reverse hit_idx
+    if (!laser->beam_dir.file_dir.is_north) hit_idx = 7 - hit_idx;
+
+    square_t hit_sq;
+
+    if (laser->beam_dir.is_file_dir){
+      hit_sq = square_of(fil_of(laser->sq), hit_idx);
+    } else{
+      hit_sq = square_of(hit_idx, rnk_of(laser->sq));
+    }
+
+    laser->sq = hit_sq;
+    
+    piece_t piece = get_piece_at(board, hit_sq);
+    
+    switch (piece.typ) {
+    case EMPTY:
+      tbassert(false, "Selected an Empty square at (%d, %d). Laser Origin at (%d, %d) firing fil? %d is north? %d\n", rnk_of(laser->sq), fil_of(laser->sq), rnk_of(og), fil_of(og), laser->beam_dir.is_file_dir, laser->beam_dir.file_dir.is_north);
+      break;
+    case PAWN: {
+      cardinal_dir_t inverted_beam = rotate_cardinal(laser->beam_dir, UTURN);
+      cardinal_dir_t mirror_rank_dir =
+          cardinal_of_rank_dir(piece.pawn_ori.rank_component);
+      cardinal_dir_t mirror_file_dir =
+          cardinal_of_file_dir(piece.pawn_ori.file_component);
+      if (cardinal_dir_eq(inverted_beam, mirror_rank_dir)) {
+        laser->beam_dir = mirror_file_dir;
+      } else if (cardinal_dir_eq(inverted_beam, mirror_file_dir)) {
+        laser->beam_dir = mirror_rank_dir;
+      } else {
+        laser->is_hit = true;
+      }
+      break;
+    }
+    case MONARCH:
+      laser->is_hit = true;
+      break;
+    case INVALID:  // Ran off edge of board
+      tbassert(false, "Multistep should never set invalid here");
+      laser->sq = INVALID_SQUARE;
       break;
     default:  // Shouldn't happen, man!
       tbassert(false, "Like porkchops and whipped cream.\n");
