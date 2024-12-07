@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include "step_laser_table.h"
 #include "tbassert.h"
 #include "util.h"
 #include "zob.h"
@@ -229,6 +230,22 @@ __attribute__((always_inline)) void rotate_piece(piece_t* p, rot_t rot) {
   } else {
     p->monarch_ori = rotate_cardinal(p->monarch_ori, rot);
   }
+}
+
+uint64_t transpose_board(const uint64_t bitboard) {
+  uint64_t b = bitboard;
+  uint64_t t;
+  uint64_t k1 = 0x5500550055005500;
+  uint64_t k2 = 0x3333000033330000;
+  uint64_t k4 = 0x0f0f0f0f00000000;
+
+  t = k4 & (b ^ (b << 28));
+  b ^= t ^ (t >> 28);
+  t = k2 & (b ^ (b << 14));
+  b ^= t ^ (t >> 14);
+  t = k1 & (b ^ (b << 7));
+  b ^= t ^ (t >> 7);
+  return b;
 }
 
 laser_t get_laser_origin(const board_t* board, color_t c) {

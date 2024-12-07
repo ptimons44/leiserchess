@@ -1,0 +1,64 @@
+def hit_idx(row: int, monarch_idx: int) -> int:
+    """
+    Finds the index of the next set bit in `row` after the position `monarch_idx`.
+
+    Args:
+        row (int): An integer representing a bitmask where each bit corresponds to a position.
+        monarch_idx (int): The current position (bit index) in `row`.
+
+    Returns:
+        int: The index of the next set bit after `monarch_idx`. Returns `-1` if there is no such bit.
+    """
+
+    # Check if row is empty or  if there is no monarch at the given location
+    if row == 0 or row & 1 << monarch_idx == 0:
+        return -1
+
+    idx: int = monarch_idx + 1
+    row >>= idx
+
+    if row == 0:
+        return -1
+
+    while row % 2 == 0:
+        row >>= 1
+        idx += 1
+
+    return idx
+
+
+def generate_step_laser_table():
+    """
+    Generates the "step_laser_table.h" header file containing a static constant 2D array `STEP_LASER_TABLE[256][7]`.
+
+    The array is populated by calculating values using the `hit_idx` function for every combination of 8-bit rows (from 0 to 255) and monarch indices (from 0 to 6). Each row in the array corresponds to an 8-bit value, and each column corresponds to a monarch index.
+    """
+
+    f = open("step_laser_table.h", "w")
+    table_txt: str = "static const uint8_ STEP_LASER_TABLE[256][7] = {"
+
+    # Perform loop
+    for row in range(0, 2**8):
+        table_txt += "{"
+        for monarch_idx in range(0, 7):
+            table_txt += f"{hit_idx(row, monarch_idx)},"
+        table_txt = table_txt[:-1]
+        table_txt += "},\n"
+
+    table_txt += "};"
+    f.write(table_txt)
+    f.close()
+
+
+if __name__ == "__main__":
+    # Test hit_idx
+    assert hit_idx(0b00000001, 0) == -1
+    assert hit_idx(0b00000011, 0) == 1
+    assert hit_idx(0b00010001, 0) == 4
+    assert hit_idx(0b10000100, 2) == 7
+    assert hit_idx(0b11000101, 0) == 2
+    assert hit_idx(0b10000000, 7) == -1
+
+    print("All tests passed!")
+
+    generate_step_laser_table()
