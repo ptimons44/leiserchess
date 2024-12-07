@@ -40,7 +40,7 @@ def generate_step_laser_table():
     # Perform loop
     for row in range(0, 2**8):
         table_txt += "{"
-        for monarch_idx in range(0, 7):
+        for monarch_idx in range(0, 8):
             table_txt += f"{hit_idx(row, monarch_idx)},"
         table_txt = table_txt[:-1]
         table_txt += "},\n"
