@@ -35,7 +35,7 @@ def generate_step_laser_table():
     """
 
     f = open("step_laser_table.h", "w")
-    table_txt: str = "static const uint8_t STEP_LASER_TABLE[256][7] = {"
+    table_txt: str = "static const uint8_t STEP_LASER_TABLE[256][8] = {"
 
     # Perform loop
     for row in range(0, 2**8):
