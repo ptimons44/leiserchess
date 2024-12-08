@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "h_dist_matrix.h"
+
 #include "move_gen.h"
 #include "tbassert.h"
 #include "util.h"
@@ -643,7 +645,7 @@ score_t eval(position_t* p, bool verbose) {
     // Pawn Distance to MONarch heuristic: sum of harmonic distance of
     // player's pieces to their monarch
     if (current_monarch_alive) {
-      float prox_bonus_current_monarch = h_dist(sq, current_monarch); 
+      float prox_bonus_current_monarch = h_dist_matrix[sq.val][current_monarch.val];
       update_float(&score[c][PDMON], prox_bonus_current_monarch); 
       if (verbose) {
         printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_current_monarch,
@@ -653,7 +655,7 @@ score_t eval(position_t* p, bool verbose) {
     // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
     // player's pieces to opp monarch
     if (opposite_monarch_alive) { 
-      float prox_bonus_opposite_monarch = h_dist(sq, opposite_monarch); 
+      float prox_bonus_opposite_monarch = h_dist_matrix[sq.val][opposite_monarch.val];
       update_float(&score[c][PDOPP], prox_bonus_opposite_monarch);
       if (verbose) {
         printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_opposite_monarch,
