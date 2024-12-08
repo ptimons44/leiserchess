@@ -25,13 +25,13 @@ def hit_idx(row: int, monarch_idx: int) -> int:
 
     # Check if row is empty or  if there is no monarch at the given location
     if reversed_row == 0 or reversed_row & 1 << monarch_idx == 0:
-        return 15
+        return 0xF
 
     idx: int = monarch_idx + 1
     reversed_row >>= idx
 
     if reversed_row == 0:
-        return 15
+        return 0xF
 
     while reversed_row % 2 == 0:
         reversed_row >>= 1
@@ -58,7 +58,11 @@ def generate_step_laser_table():
         table_txt += "{"
         for monarch_idx in range(0, 8):
             NE_val: int = (hit_idx(row, monarch_idx)) & 15
-            SW_val: int = (7 - (hit_idx(bit_reverse(row), 7 - monarch_idx))) & 15
+            SW_val: int = hit_idx(bit_reverse(row), 7 - monarch_idx)
+
+            if SW_val != 0xF:
+                SW_val = (7 - SW_val) & 15
+
             table_val: int = NE_val << 4 | SW_val
 
             # Make sure no values overflow (it shouldn't)
@@ -78,29 +82,31 @@ def generate_step_laser_table():
 
 if __name__ == "__main__":
     # Test hit_idx
-    assert hit_idx(0b10000000, 0) == 15
+    assert hit_idx(0b00000000, 0) == 0xF
+    assert hit_idx(0b00010000, 7) == 0xF
+    assert hit_idx(0b10000000, 0) == 0xF
     assert hit_idx(0b11000000, 0) == 1
     assert hit_idx(0b10001000, 0) == 4
     assert hit_idx(0b00100001, 2) == 7
     assert hit_idx(0b10100011, 0) == 2
-    assert hit_idx(0b00000001, 7) == 15
+    assert hit_idx(0b00000001, 7) == 0xF
 
     generate_step_laser_table()
 
     # Test this forwards...
-    # assert TEST_TABLE[0b10000000][0] == (15 << 4 | 15)
-    # assert TEST_TABLE[0b11000000][0] == (1 << 4 | 15)
-    # assert TEST_TABLE[0b10001000][0] == (4 << 4 | 15)
-    # assert TEST_TABLE[0b00100001][2] == (7 << 4 | 15)
-    # assert TEST_TABLE[0b10100011][0] == (2 << 4 | 1)
-    # assert TEST_TABLE[0b00000001][7] == (15 << 4 | 15)
+    assert TEST_TABLE[0b10000000][0] == 0xFF
+    assert TEST_TABLE[0b11000000][0] == 0x1F
+    assert TEST_TABLE[0b10001000][0] == 0x4F
+    assert TEST_TABLE[0b00100001][2] == 0x7F
+    assert TEST_TABLE[0b10100011][0] == 0x2F
+    assert TEST_TABLE[0b00000001][7] == 0xFF
 
-    # # ...and backwards
-    # assert TEST_TABLE[0b00000001][0] == (15 << 4 | 15)
-    # assert TEST_TABLE[0b00000011][0] == (15 << 4 | 1)
-    # assert TEST_TABLE[0b00010001][0] == (15 << 4 | 4)
-    # assert TEST_TABLE[0b10000100][2] == (15 << 4 | 7)
-    # assert TEST_TABLE[0b11000101][0] == (1 << 4 | 2)
-    # assert TEST_TABLE[0b10000000][7] == (15 << 4 | 15)
+    # ...and backwards
+    assert TEST_TABLE[0b00000001][7] == 0xFF
+    assert TEST_TABLE[0b00000011][7] == 0xF6
+    assert TEST_TABLE[0b00010001][7] == 0xF3
+    assert TEST_TABLE[0b10000100][5] == 0xF0
+    assert TEST_TABLE[0b11000101][1] == 0x50
+    assert TEST_TABLE[0b10000000][0] == 0xFF
 
     print("All tests passed!")
