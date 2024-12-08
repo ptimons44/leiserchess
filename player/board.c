@@ -234,17 +234,16 @@ __attribute__((always_inline)) void rotate_piece(piece_t* p, rot_t rot) {
 
 uint64_t transpose_board(const uint64_t bitboard) {
   uint64_t b = bitboard;
+  uint64_t k1 = 0xaa00aa00aa00aa00;
+  uint64_t k2 = 0xcccc0000cccc0000;
+  uint64_t k4 = 0xf0f0f0f00f0f0f0f;
   uint64_t t;
-  uint64_t k1 = 0x5500550055005500;
-  uint64_t k2 = 0x3333000033330000;
-  uint64_t k4 = 0x0f0f0f0f00000000;
-
-  t = k4 & (b ^ (b << 28));
-  b ^= t ^ (t >> 28);
-  t = k2 & (b ^ (b << 14));
-  b ^= t ^ (t >> 14);
-  t = k1 & (b ^ (b << 7));
-  b ^= t ^ (t >> 7);
+  t = b ^ (b << 36);
+  b ^= k4 & (t ^ (b >> 36));
+  t = k2 & (b ^ (b << 18));
+  b ^= t ^ (t >> 18);
+  t = k1 & (b ^ (b << 9));
+  b ^= t ^ (t >> 9);
   return b;
 }
 
@@ -303,58 +302,38 @@ __attribute__((always_inline)) void multi_step_laser(const board_t* board, laser
       square_t og = laser->sq;
     #endif
 
+    // Adding in monarchs so they can be hit
     uint64_t pieces_and_monarchs = board->pieces;
     pieces_and_monarchs |= 1ULL << (63 - board->monarchs[WHITE]);
     pieces_and_monarchs |= 1ULL << (63 - board->monarchs[BLACK]);
 
-    uint8_t row;
-    uint8_t start_pos;
+    // Interpret as a laser firing down a row. laser_start is the index in the row that the laser is firing from
+    // row_ind is the index of the entire row
+    uint8_t laser_start = laser->beam_dir.is_file_dir ? rnk_of(laser->sq) : fil_of(laser->sq);
+    uint8_t row_ind = laser->beam_dir.is_file_dir ? fil_of(laser->sq) : rnk_of(laser->sq);
 
-    if (laser->beam_dir.is_file_dir){
-      start_pos = rnk_of(laser->sq);
-      uint64_t t = transpose_board(pieces_and_monarchs);
-      row = ((uint8_t*)&t)[7 - fil_of(laser->sq)];
-            
-      if (!laser->beam_dir.file_dir.is_north){
-        start_pos = 7 - start_pos;
-        row = REVERSE_BYTE[row];
-      }
-    } else {
-      start_pos = 7 - fil_of(laser->sq);
-      row = ((uint8_t*)&pieces_and_monarchs)[rnk_of(laser->sq)];
-      
-      if (laser->beam_dir.rank_dir.is_east){
-        start_pos = 7 - start_pos;
-        row = REVERSE_BYTE[row];
-      }
-    }
+    // TODO: Keep track of transposition of table somewhere and grab O(1)
+    if (laser->beam_dir.is_file_dir) pieces_and_monarchs = transpose_board(pieces_and_monarchs);
 
-    if (start_pos == 7) {
-       laser->sq = INVALID_SQUARE;
-       return;
-    }
+    // Get the row of the laser
+    uint8_t row = ((uint8_t*)&pieces_and_monarchs)[row_ind];
 
-    uint8_t hit_idx = STEP_LASER_TABLE[row][start_pos];
+    // Computed both directions - N/E | S/W
+    uint8_t hit_idx = STEP_LASER_TABLE[row][laser_start];
+    
+    // // Select between first bits and last bits of hit_idx (for post table update)
+    hit_idx = laser->beam_dir.file_dir.is_north ? hit_idx >> 4 : hit_idx & 15;
 
-    if (hit_idx == 255){
+    // If top bit is 1 then it's invalid
+    if (hit_idx > 7){ 
       laser->sq = INVALID_SQUARE;
       return;
     }
 
-    // Re-reverse hit_idx
-    if (!laser->beam_dir.file_dir.is_north) hit_idx = 7 - hit_idx;
-
-    square_t hit_sq;
-
-    if (laser->beam_dir.is_file_dir){
-      hit_sq = square_of(fil_of(laser->sq), hit_idx);
-    } else{
-      hit_sq = square_of(hit_idx, rnk_of(laser->sq));
-    }
-
-    laser->sq = hit_sq;
+    // wondering if there is a parity bithack to exploit here. hit_idx^row_ind?
+    laser->sq = laser->beam_dir.is_file_dir ? square_of(row_ind, hit_idx) : square_of(hit_idx, row_ind);
     
-    piece_t piece = get_piece_at(board, hit_sq);
+    piece_t piece = get_piece_at(board, laser->sq);
     
     switch (piece.typ) {
     case EMPTY:
