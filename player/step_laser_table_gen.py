@@ -1,3 +1,11 @@
+def bit_reverse(row: int) -> int:
+    reversed_row = 0
+    for i in range(8):
+        reversed_row <<= 1
+        reversed_row |= (row >> i) & 1
+    return reversed_row
+
+
 def hit_idx(row: int, monarch_idx: int) -> int:
     """
     Finds the index of the next set bit in `row` after the position `monarch_idx`.
@@ -10,18 +18,20 @@ def hit_idx(row: int, monarch_idx: int) -> int:
         int: The index of the next set bit after `monarch_idx`. Returns `-1` if there is no such bit.
     """
 
+    reversed_row: int = bit_reverse(row)
+
     # Check if row is empty or  if there is no monarch at the given location
-    if row == 0 or row & 1 << monarch_idx == 0:
+    if reversed_row == 0 or reversed_row & 1 << monarch_idx == 0:
         return -1
 
     idx: int = monarch_idx + 1
-    row >>= idx
+    reversed_row >>= idx
 
-    if row == 0:
+    if reversed_row == 0:
         return -1
 
-    while row % 2 == 0:
-        row >>= 1
+    while reversed_row % 2 == 0:
+        reversed_row >>= 1
         idx += 1
 
     return idx
@@ -52,12 +62,12 @@ def generate_step_laser_table():
 
 if __name__ == "__main__":
     # Test hit_idx
-    assert hit_idx(0b00000001, 0) == -1
-    assert hit_idx(0b00000011, 0) == 1
-    assert hit_idx(0b00010001, 0) == 4
-    assert hit_idx(0b10000100, 2) == 7
-    assert hit_idx(0b11000101, 0) == 2
-    assert hit_idx(0b10000000, 7) == -1
+    assert hit_idx(0b10000000, 0) == -1
+    assert hit_idx(0b11000000, 0) == 1
+    assert hit_idx(0b10001000, 0) == 4
+    assert hit_idx(0b0100001, 2) == 7
+    assert hit_idx(0b10100011, 0) == 2
+    assert hit_idx(0b00000001, 7) == -1
 
     print("All tests passed!")
 
