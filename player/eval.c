@@ -186,7 +186,7 @@ void add_laser_path(position_t* p, color_t c, float* laser_map) {
   }
 }
 
-float mult_dist(square_t a, square_t b) {
+__attribute__((always_inline)) float mult_dist(square_t a, square_t b) {
   float delta_fil = abs(fil_of(a) - fil_of(b));
   float delta_rnk = abs(rnk_of(a) - rnk_of(b));
   if (delta_fil == 0 && delta_rnk == 0) {
@@ -195,7 +195,7 @@ float mult_dist(square_t a, square_t b) {
   float x = (1 / (delta_fil + 1)) * (1 / (delta_rnk + 1));
   return x;
 }
-float mult_dist_coord(int fil, int rnk, square_t sq) {
+__attribute__((always_inline)) float mult_dist_coord(int fil, int rnk, square_t sq) {
   float delta_fil = abs(fil - fil_of(sq));
   float delta_rnk = abs(rnk - rnk_of(sq));
   if (delta_fil == 0 && delta_rnk == 0) {
@@ -206,13 +206,14 @@ float mult_dist_coord(int fil, int rnk, square_t sq) {
 }
 
 // Manhattan distance
-int manhattan_dist(square_t a, square_t b) {
+__attribute__((always_inline)) int manhattan_dist(square_t a, square_t b) {
   int delta_fil = abs(fil_of(a) - fil_of(b));
   int delta_rnk = abs(rnk_of(a) - rnk_of(b));
   return delta_fil + delta_rnk;
 }
 
-float laser_coverage(position_t* p, color_t color) {
+// BATMAN NOTE TODO: Test using laser coverage versus not. Also optimize this.
+__attribute__((always_inline)) float laser_coverage(position_t* p, color_t color) {
   position_t np;
   sortable_move_t moves[MAX_NUM_MOVES];
   int num_moves = generate_all_with_color(p, moves, color);
@@ -287,14 +288,14 @@ float laser_coverage(position_t* p, color_t color) {
 }
 
 // Harmonic-ish distance: 1/(|dx|+1) + 1/(|dy|+1)
-float h_dist(square_t a, square_t b) {
+__attribute__((always_inline)) float h_dist(square_t a, square_t b) {
   int delta_fil = abs(fil_of(a) - fil_of(b));
   int delta_rnk = abs(rnk_of(a) - rnk_of(b));
   float x = (1.0 / (delta_fil + 1)) + (1.0 / (delta_rnk + 1));
   return x;
 }
 
-int get_centrality(coord_t fil, coord_t rnk) {
+__attribute__((always_inline)) int old_get_centrality(coord_t fil, coord_t rnk) {
   int centrality = 0;
   if (rnk < BOARD_WIDTH - 1 - rnk) {
     centrality += rnk;
@@ -307,6 +308,11 @@ int get_centrality(coord_t fil, coord_t rnk) {
     centrality += BOARD_WIDTH - 1 - fil;
   }
   return centrality;
+}
+
+__attribute__((always_inline)) int get_centrality(coord_t fil, coord_t rnk) {
+  const int centraility[] = {0, 1, 2, 3, 3, 2, 1, 0};
+  return centraility[fil] + centraility[rnk];
 }
 
 // Static evaluation.  Returns score
@@ -325,7 +331,7 @@ score_t old_eval(position_t* p, bool verbose) {
       if (verbose) {
         square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
       }
-      int centrality = get_centrality(fil, rnk);
+      int centrality = old_get_centrality(fil, rnk);
       switch (piece.typ) {
         case EMPTY:
           break;
@@ -758,9 +764,9 @@ score_t eval(position_t* p, bool verbose) {
   score_t final_score = tot / EV_SCORE_RATIO;
 
   // // FOR TESTING ONLY!
-  // score_t old_score = old_eval(p, false);
+  score_t old_score = old_eval(p, false);
 
-  // tbassert(final_score == old_score, "Should be equal\n");
+  tbassert(final_score == old_score, "Should be equal\n");
 
   return final_score;
 }
