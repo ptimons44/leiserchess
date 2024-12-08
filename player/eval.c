@@ -75,15 +75,17 @@ enum heuristics_t {
   PBOX,
   NUM_HEURISTICS
 };
+
+// BATMAN NOTE: Rank 1 submission has "PVULN" "MMOB" and "MEDGE" heuristics
 char* heuristic_strs[NUM_HEURISTICS] = {
     "PMAT", "PDOPP", "PDMON",  "MFACE", "MCEDE", "LCOVERAGE",
     "PMID", "MMID",  "PBLOCK", "PISO",  "PBOX",
-};
+}; 
 
 // Heuristics for static evaluation - described in the leiserchess codewalk
 // slides
 
-float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
+__attribute__((always_inline)) float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
   int bonus = 0;
   int delta_fil = fil_of(opp_sq) - fil;
   int delta_rnk = rnk_of(opp_sq) - rnk;
@@ -95,6 +97,7 @@ float mface_pair(coord_t fil, coord_t rnk, piece_t piece, square_t opp_sq) {
   return ((float)bonus) / (abs(delta_rnk) + abs(delta_fil));
 }
 
+// OLD --> ONLY USED IN OLD_EVAL TO VERIFY CORRECT CALCULATIONS
 // MFACE heuristic: bonus (or penalty) for Monarch facing toward the other
 // Monarch
 float mface(position_t* p, coord_t fil, coord_t rnk) {
@@ -120,7 +123,7 @@ __attribute__((always_inline)) float fast_mface(coord_t fil, coord_t rnk,
   return mface_pair(fil, rnk, monarch_piece, opp_monarch_sq);
 }
 
-float mcede_pair(coord_t fil, coord_t rnk, square_t opp_sq) {
+__attribute__((always_inline)) float mcede_pair(coord_t fil, coord_t rnk, square_t opp_sq) {
   int delta_fil = fil_of(opp_sq) - fil;
   int delta_rnk = rnk_of(opp_sq) - rnk;
   int penalty = 0;
@@ -139,6 +142,7 @@ float mcede_pair(coord_t fil, coord_t rnk, square_t opp_sq) {
   return ((float)penalty) / (BOARD_WIDTH * BOARD_WIDTH);
 }
 
+// OLD --> ONLY USED IN OLD_EVAL TO VERIFY CORRECT CALCULATIONS
 // MCEDE heuristic: penalty for ceding opp Monarch room to move.
 float mcede(position_t* p, coord_t fil, coord_t rnk) {
   piece_t piece = get_piece_at(&p->board, square_of(fil, rnk)); // BATMAN NOTE: Do not need to recompute this
