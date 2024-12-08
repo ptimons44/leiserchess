@@ -207,170 +207,11 @@ __attribute__((always_inline)) float mult_dist_coord(int fil, int rnk, square_t 
   return x;
 }
 
-// OLD VERSION FOR OLD EVAL
-// Manhattan distance
-__attribute__((always_inline)) int old_manhattan_dist(square_t a, square_t b) {
-  int delta_fil = abs(fil_of(a) - fil_of(b));
-  int delta_rnk = abs(rnk_of(a) - rnk_of(b));
-  return delta_fil + delta_rnk;
-}
-
 // Manhattan distance
 __attribute__((always_inline)) int manhattan_dist(square_t a, square_t b) {
   int delta_fil = abs(fil_of(a) - fil_of(b));
   int delta_rnk = abs(rnk_of(a) - rnk_of(b));
   return delta_fil + delta_rnk;
-}
-
-
-// OLD VERSION FOR OLD EVAL
-__attribute__((always_inline)) float old_laser_coverage(position_t* p, color_t color) {
-  position_t np;
-  sortable_move_t moves[MAX_NUM_MOVES];
-  int num_moves = generate_all_with_color(p, moves, color);
-  int i;
-
-  float coverage_map[ARR_SIZE];
-
-  // initialization
-  for (int i = 0; i < ARR_SIZE; ++i) {
-    coverage_map[i] = FLT_MAX;
-  }
-
-  // increment laser path for each possible move
-  for (i = 0; i < num_moves; i++) {
-    move_t mv = get_move(moves[i]);
-    move_piece(p, &np, mv);                    // make the move
-    add_laser_path(&np, color, coverage_map);  // increment laser path
-  }
-
-  // initialize coverage map
-  float result = 0;
-
-  // get square of monarch
-  square_t monarch_sq = get_monarch(&p->board, color);
-  // get square of opposing monarch
-  square_t opp_monarch_sq = get_monarch(&p->board, opp_color(color));
-  if (get_monarch_state(&p->board, color) &&
-      get_monarch_state(&p->board, opp_color(color))) {
-    // add in everything on board
-    for (coord_t fil = 0; fil < BOARD_WIDTH; ++fil) {
-      for (coord_t rnk = 0; rnk < BOARD_WIDTH; ++rnk) {
-        square_t sq = square_of(fil, rnk);
-        if (coverage_map[square_to_index(sq)] < FLT_MAX) {
-          tbassert(mult_dist(sq, opp_monarch_sq) > 0,
-                   "mult_distance must be positive");
-          result += (((manhattan_dist(monarch_sq, sq)) /
-                      (coverage_map[square_to_index(sq)]))) *
-                    mult_dist(sq, opp_monarch_sq);
-        }
-      }
-    }
-  }
-
-  // add in off-board weights
-  // add in top row
-  if (get_monarch_state(&p->board, opp_color(color))) {
-    coord_t rnk = -1;
-    coord_t fil;
-    for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-    // add in bottom row
-    rnk = BOARD_WIDTH;
-    for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-
-    // add in left col (minus top and bottom)
-    fil = -1;
-    for (rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-
-    // add in right col (minus top and bottom)
-    fil = BOARD_WIDTH;
-    for (rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-  }
-
-  return result;
-}
-
-// BATMAN NOTE TODO: Test using laser coverage versus not. Also optimize this.
-__attribute__((always_inline)) float laser_coverage(position_t* p, color_t color) {
-  position_t np;
-  sortable_move_t moves[MAX_NUM_MOVES];
-  int num_moves = generate_all_with_color(p, moves, color);
-  int i;
-
-  float coverage_map[ARR_SIZE];
-
-  // initialization
-  for (int i = 0; i < ARR_SIZE; ++i) {
-    coverage_map[i] = FLT_MAX;
-  }
-
-  // increment laser path for each possible move
-  for (i = 0; i < num_moves; i++) {
-    move_t mv = get_move(moves[i]);
-    move_piece(p, &np, mv);                    // make the move
-    add_laser_path(&np, color, coverage_map);  // increment laser path
-  }
-
-  // initialize coverage map
-  float result = 0;
-
-  // get square of monarch
-  square_t monarch_sq = get_monarch(&p->board, color);
-  // get square of opposing monarch
-  square_t opp_monarch_sq = get_monarch(&p->board, opp_color(color));
-  if (get_monarch_state(&p->board, color) &&
-      get_monarch_state(&p->board, opp_color(color))) {
-    // add in everything on board
-    for (coord_t fil = 0; fil < BOARD_WIDTH; ++fil) {
-      for (coord_t rnk = 0; rnk < BOARD_WIDTH; ++rnk) {
-        square_t sq = square_of(fil, rnk);
-        if (coverage_map[square_to_index(sq)] < FLT_MAX) {
-          tbassert(mult_dist(sq, opp_monarch_sq) > 0,
-                   "mult_distance must be positive");
-          result += (((old_manhattan_dist(monarch_sq, sq)) /
-                      (coverage_map[square_to_index(sq)]))) *
-                    mult_dist(sq, opp_monarch_sq);
-        }
-      }
-    }
-  }
-
-  // add in off-board weights
-  // add in top row
-  if (get_monarch_state(&p->board, opp_color(color))) {
-    coord_t rnk = -1;
-    coord_t fil;
-    for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-    // add in bottom row
-    rnk = BOARD_WIDTH;
-    for (fil = -1; fil < BOARD_WIDTH + 1; fil++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-
-    // add in left col (minus top and bottom)
-    fil = -1;
-    for (rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-
-    // add in right col (minus top and bottom)
-    fil = BOARD_WIDTH;
-    for (rnk = 0; rnk < BOARD_WIDTH; rnk++) {
-      result += mult_dist_coord(fil, rnk, opp_monarch_sq);
-    }
-  }
-
-  return result;
 }
 
 // BATMAN NOTE TODO: Test using laser coverage versus not. Also optimize this.
@@ -608,8 +449,8 @@ score_t old_eval(position_t* p, bool verbose) {
     }
   }
   // LASER_COVERAGE heuristic
-  // update_float(&score[WHITE][LCOVERAGE], old_laser_coverage(p, WHITE));
-  // update_float(&score[BLACK][LCOVERAGE], old_laser_coverage(p, BLACK));
+  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
                                  PMID_weight,  MMID_weight,  PBLOCK_weight,
