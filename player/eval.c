@@ -753,10 +753,11 @@ score_t eval(position_t* p, bool verbose) {
 
   score_t final_score = tot / EV_SCORE_RATIO;
 
-  // // FOR TESTING ONLY!
-  // score_t old_score = old_eval(p, false);
-
-  // tbassert(final_score == old_score, "Should be equal\n");
+  // FOR TESTING ONLY!
+  #ifdef DEBUG
+    score_t old_score = old_eval(p, false);
+    tbassert(final_score == old_score, "Should be equal\n");
+  #endif
 
   return final_score;
 }
