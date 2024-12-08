@@ -1,3 +1,6 @@
+TEST_TABLE = [[0 for _ in range(8)] for _ in range(2**8)]
+
+
 def bit_reverse(row: int) -> int:
     reversed_row = 0
     for i in range(8):
@@ -41,7 +44,10 @@ def generate_step_laser_table():
     """
     Generates the "step_laser_table.h" header file containing a static constant 2D array `STEP_LASER_TABLE[256][7]`.
 
-    The array is populated by calculating values using the `hit_idx` function for every combination of 8-bit rows (from 0 to 255) and monarch indices (from 0 to 6). Each row in the array corresponds to an 8-bit value, and each column corresponds to a monarch index.
+    The array is populated by calculating values using the `hit_idx` function for every combination of 8-bit
+    rows (from 0 to 255) and monarch indices (from 0 to 6). Each row in the array corresponds to an 8-bit value,
+    and each column corresponds to a monarch index. The values in the table are of the
+    form hit_idx_going_west << 4 | hit_index_going_east.
     """
 
     f = open("step_laser_table.h", "w")
@@ -51,7 +57,15 @@ def generate_step_laser_table():
     for row in range(0, 2**8):
         table_txt += "{"
         for monarch_idx in range(0, 8):
-            table_txt += f"{hit_idx(row, monarch_idx)},"
+            NE_val: int = hit_idx(row, monarch_idx)
+            SW_val: int = hit_idx(bit_reverse(row), monarch_idx)
+            table_val: int = NE_val << 4 | SW_val
+
+            # Make sure no values overflow (it shouldn't)
+            assert table_val < 256
+
+            TEST_TABLE[row][monarch_idx] = table_val
+            table_txt += f"{table_val},"
         table_txt = table_txt[:-1]
         table_txt += "},\n"
 
@@ -65,10 +79,26 @@ if __name__ == "__main__":
     assert hit_idx(0b10000000, 0) == -1
     assert hit_idx(0b11000000, 0) == 1
     assert hit_idx(0b10001000, 0) == 4
-    assert hit_idx(0b0100001, 2) == 7
+    assert hit_idx(0b00100001, 2) == 7
     assert hit_idx(0b10100011, 0) == 2
     assert hit_idx(0b00000001, 7) == -1
 
-    print("All tests passed!")
-
     generate_step_laser_table()
+
+    # Test this forwards...
+    assert TEST_TABLE[0b10000000][0] == (-1 << 4 | -1)
+    assert TEST_TABLE[0b11000000][0] == (1 << 4 | -1)
+    assert TEST_TABLE[0b10001000][0] == (4 << 4 | -1)
+    assert TEST_TABLE[0b00100001][2] == (7 << 4 | -1)
+    assert TEST_TABLE[0b10100011][0] == (2 << 4 | 1)
+    assert TEST_TABLE[0b00000001][7] == (-1 << 4 | -1)
+
+    # ...and backwards
+    assert TEST_TABLE[0b00000001][0] == (-1 << 4 | -1)
+    assert TEST_TABLE[0b00000011][0] == (-1 << 4 | 1)
+    assert TEST_TABLE[0b00010001][0] == (-1 << 4 | 4)
+    assert TEST_TABLE[0b10000100][2] == (-1 << 4 | 7)
+    assert TEST_TABLE[0b11000101][0] == (1 << 4 | 2)
+    assert TEST_TABLE[0b10000000][7] == (-1 << 4 | -1)
+
+    print("All tests passed!")
