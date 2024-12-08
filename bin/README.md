@@ -13,3 +13,4 @@
 | leiserchess_f27f103 | optimized lasers & get_piece calls - lasers on |
 | leiserchess_10a96f0 | optimized lasers & get_piece calls - lasers off |
 | leiserchess_976eabd | centrality and hdist precomputation |
+| leiserchess_030c56e | changed eval logic to first check if monarchs are alive then assign min or max score if they are dead. |

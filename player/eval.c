@@ -509,7 +509,14 @@ score_t eval(position_t* p, bool verbose) {
 
 
   bool white_monarch_alive = !square_eq(white_monarch, INVALID_SQUARE);
+  // BATMAN NOTE: These lines do not correspond to old_eval. IF YOU TEST TO END GAME, THIS WILL FAIL.
+  if (!white_monarch_alive) {
+    return INT16_MIN;
+  }
   bool black_monarch_alive = !square_eq(black_monarch, INVALID_SQUARE);
+  if (!black_monarch_alive) {
+    return INT16_MAX;
+  }
   
   // BN: Only if both monarchs are alive do you need to do the MFACE and MCEDE calculations
   // BN: If one alive, just do the centrality calculation
@@ -529,86 +536,60 @@ score_t eval(position_t* p, bool verbose) {
   int black_centrality = 0;
 
   // BATMAN NOTE: You can eventually parallelize the white and black calculations.
-  if (white_monarch_alive && black_monarch_alive) {
-    piece_t white_monarch_piece =
-        get_monarch_piece_at(&p->board, WHITE, white_monarch);
+  piece_t white_monarch_piece =
+      get_monarch_piece_at(&p->board, WHITE, white_monarch);
+
+  piece_t black_monarch_piece =
+      get_monarch_piece_at(&p->board, BLACK, black_monarch);
   
-    piece_t black_monarch_piece =
-        get_monarch_piece_at(&p->board, BLACK, black_monarch);
-    
 
-    white_rnk = rnk_of(white_monarch); 
-    white_fil = fil_of(white_monarch); 
+  white_rnk = rnk_of(white_monarch); 
+  white_fil = fil_of(white_monarch); 
 
-    black_rnk = rnk_of(black_monarch); 
-    black_fil = fil_of(black_monarch); 
+  black_rnk = rnk_of(black_monarch); 
+  black_fil = fil_of(black_monarch); 
 
-    // Calculate for white monarch
-    // MFACE heuristic
-    white_kface_bonus = fast_mface(white_fil, white_rnk, white_monarch_piece, black_monarch);
-    update_float(&score[WHITE][MFACE], white_kface_bonus);
+  // Calculate for white monarch
+  // MFACE heuristic
+  white_kface_bonus = fast_mface(white_fil, white_rnk, white_monarch_piece, black_monarch);
+  update_float(&score[WHITE][MFACE], white_kface_bonus);
+
+  // MCEDE heuristic
+  white_penalty = fast_mcede(white_fil, white_rnk, black_monarch);
+  update_float(&score[WHITE][MCEDE], white_penalty);
+
+  // MMID heuristic: Centrality
+  white_centrality = get_centrality(white_fil, white_rnk);
+  update_int(&score[WHITE][MMID], white_centrality);
+
+  // Calculate for black monarch
+  // MFACE heuristic
+  black_kface_bonus = fast_mface(black_fil, black_rnk, black_monarch_piece, white_monarch);
+  update_float(&score[BLACK][MFACE], black_kface_bonus);
+
+  // MCEDE heuristic
+  black_penalty = fast_mcede(black_fil, black_rnk, white_monarch);
+  update_float(&score[BLACK][MCEDE], black_penalty);
+
+  // MMID heuristic: Centrality
+  black_centrality = get_centrality(black_fil, black_rnk);
+  update_int(&score[BLACK][MMID], black_centrality);
   
-    // MCEDE heuristic
-    white_penalty = fast_mcede(white_fil, white_rnk, black_monarch);
-    update_float(&score[WHITE][MCEDE], white_penalty);
-
-    // MMID heuristic: Centrality
-    white_centrality = get_centrality(white_fil, white_rnk);
-    update_int(&score[WHITE][MMID], white_centrality);
-
-    // Calculate for black monarch
-    // MFACE heuristic
-    black_kface_bonus = fast_mface(black_fil, black_rnk, black_monarch_piece, white_monarch);
-    update_float(&score[BLACK][MFACE], black_kface_bonus);
-  
-    // MCEDE heuristic
-    black_penalty = fast_mcede(black_fil, black_rnk, white_monarch);
-    update_float(&score[BLACK][MCEDE], black_penalty);
-
-    // MMID heuristic: Centrality
-    black_centrality = get_centrality(black_fil, black_rnk);
-    update_int(&score[BLACK][MMID], black_centrality);
-    
-    if (verbose) {
-      square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE); // BATMAN NOTE: DO WE NEED THIS?
-      square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE); // BATMAN NOTE: DO WE NEED THIS?
-      printf("MFACE bonus %.2f for %s Monarch on %s\n", white_kface_bonus,
-             color_to_str(WHITE), white_monarch_str);
-      printf("MCEDE penalty %.2f for %s Monarch on %s\n", white_penalty,
-             color_to_str(WHITE), white_monarch_str);
-      printf("MFACE bonus %.2f for %s Monarch on %s\n", black_kface_bonus,
-             color_to_str(BLACK), black_monarch_str);
-      printf("MCEDE penalty %.2f for %s Monarch on %s\n", black_penalty,
-             color_to_str(BLACK), black_monarch_str);
-      printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
-             color_to_str(WHITE), white_monarch_str);
-      printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
-             color_to_str(BLACK), black_monarch_str);
-    }
-  } else {
-    // Just do centrality for the piece that is alive.
-    if (white_monarch_alive) {
-      white_rnk = rnk_of(white_monarch); 
-      white_fil = fil_of(white_monarch); 
-      white_centrality = get_centrality(white_fil, white_rnk);
-      update_int(&score[WHITE][MMID], white_centrality);
-      if (verbose) {
-        square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
-        printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
-               color_to_str(WHITE), white_monarch_str);
-      }
-    }
-    if (black_monarch_alive) {
-      black_rnk = rnk_of(black_monarch); 
-      black_fil = fil_of(black_monarch); 
-      black_centrality = get_centrality(black_fil, black_rnk);
-      update_int(&score[BLACK][MMID], black_centrality);
-      if (verbose) {
-        square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
-        printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
-               color_to_str(BLACK), black_monarch_str);
-      }
-    }
+  if (verbose) {
+    square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE); // BATMAN NOTE: DO WE NEED THIS?
+    square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE); // BATMAN NOTE: DO WE NEED THIS?
+    printf("MFACE bonus %.2f for %s Monarch on %s\n", white_kface_bonus,
+            color_to_str(WHITE), white_monarch_str);
+    printf("MCEDE penalty %.2f for %s Monarch on %s\n", white_penalty,
+            color_to_str(WHITE), white_monarch_str);
+    printf("MFACE bonus %.2f for %s Monarch on %s\n", black_kface_bonus,
+            color_to_str(BLACK), black_monarch_str);
+    printf("MCEDE penalty %.2f for %s Monarch on %s\n", black_penalty,
+            color_to_str(BLACK), black_monarch_str);
+    printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
+            color_to_str(WHITE), white_monarch_str);
+    printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
+            color_to_str(BLACK), black_monarch_str);
   }
 
   uint64_t current_pawns = (*(&p->board)).pieces;
@@ -639,28 +620,23 @@ score_t eval(position_t* p, bool verbose) {
     square_t current_monarch = (c == WHITE) ? white_monarch : black_monarch;
     square_t opposite_monarch = (c == WHITE) ? black_monarch : white_monarch;
 
-    bool current_monarch_alive = (c == WHITE) ? white_monarch_alive : black_monarch_alive;
-    bool opposite_monarch_alive = (c == WHITE) ? black_monarch_alive : white_monarch_alive;
 
     // Pawn Distance to MONarch heuristic: sum of harmonic distance of
     // player's pieces to their monarch
-    if (current_monarch_alive) {
-      float prox_bonus_current_monarch = h_dist_matrix[sq.val][current_monarch.val];
-      update_float(&score[c][PDMON], prox_bonus_current_monarch); 
-      if (verbose) {
-        printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_current_monarch,
-                color_to_str(c), sq_str);
-      }
+    float prox_bonus_current_monarch = h_dist_matrix[sq.val][current_monarch.val];
+    update_float(&score[c][PDMON], prox_bonus_current_monarch); 
+    if (verbose) {
+      printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_current_monarch,
+              color_to_str(c), sq_str);
     }
+
     // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
     // player's pieces to opp monarch
-    if (opposite_monarch_alive) { 
-      float prox_bonus_opposite_monarch = h_dist_matrix[sq.val][opposite_monarch.val];
-      update_float(&score[c][PDOPP], prox_bonus_opposite_monarch);
-      if (verbose) {
-        printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_opposite_monarch,
-                color_to_str(c), sq_str);
-      }
+    float prox_bonus_opposite_monarch = h_dist_matrix[sq.val][opposite_monarch.val];
+    update_float(&score[c][PDOPP], prox_bonus_opposite_monarch);
+    if (verbose) {
+      printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_opposite_monarch,
+              color_to_str(c), sq_str);
     }
 
     // PMID heuristic: Pawns should try to be close to the center of
@@ -701,24 +677,22 @@ score_t eval(position_t* p, bool verbose) {
 
     // PBOX heuristic: number of pawns in bounding box containing both
     // monarchs
-    if (current_monarch_alive &&
-        opposite_monarch_alive) { // BATMAN NOTE: Perhaps just compute once if the monarchs are alive.
-        coord_t sq_rnk = rnk;
-        coord_t sq_fil = fil;
-        coord_t current_monarch_rnk = (c == WHITE) ? white_rnk : black_rnk;
-        coord_t current_monarch_fil = (c == WHITE) ? white_fil : black_fil;
-        coord_t opposite_monarch_rnk = (c == WHITE) ? black_rnk : white_rnk;
-        coord_t opposite_monarch_fil = (c == WHITE) ? black_fil : white_fil;
-      if ((sq_rnk <= current_monarch_rnk ||
-            sq_rnk <= opposite_monarch_rnk) &&
-          (sq_rnk >= current_monarch_rnk ||
-            sq_rnk >= opposite_monarch_rnk) &&
-          (sq_fil <= current_monarch_fil ||
-            sq_fil <= opposite_monarch_fil) &&
-          (sq_fil >= current_monarch_fil ||
-            sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
-        update_int(&score[c][PBOX], 1);
-      }
+
+    coord_t sq_rnk = rnk;
+    coord_t sq_fil = fil;
+    coord_t current_monarch_rnk = (c == WHITE) ? white_rnk : black_rnk;
+    coord_t current_monarch_fil = (c == WHITE) ? white_fil : black_fil;
+    coord_t opposite_monarch_rnk = (c == WHITE) ? black_rnk : white_rnk;
+    coord_t opposite_monarch_fil = (c == WHITE) ? black_fil : white_fil;
+    if ((sq_rnk <= current_monarch_rnk ||
+          sq_rnk <= opposite_monarch_rnk) &&
+        (sq_rnk >= current_monarch_rnk ||
+          sq_rnk >= opposite_monarch_rnk) &&
+        (sq_fil <= current_monarch_fil ||
+          sq_fil <= opposite_monarch_fil) &&
+        (sq_fil >= current_monarch_fil ||
+          sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
+      update_int(&score[c][PBOX], 1);
     }
 
     // Remove lsb
