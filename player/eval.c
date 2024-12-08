@@ -530,10 +530,10 @@ score_t eval(position_t* p, bool verbose) {
   if (white_monarch_alive && black_monarch_alive) {
     piece_t white_monarch_piece =
         get_monarch_piece_at(&p->board, WHITE, white_monarch);
-    square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
+  
     piece_t black_monarch_piece =
         get_monarch_piece_at(&p->board, BLACK, black_monarch);
-    square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
+    
 
     white_rnk = rnk_of(white_monarch); 
     white_fil = fil_of(white_monarch); 
@@ -568,6 +568,8 @@ score_t eval(position_t* p, bool verbose) {
     update_int(&score[BLACK][MMID], black_centrality);
     
     if (verbose) {
+      square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE); // BATMAN NOTE: DO WE NEED THIS?
+      square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE); // BATMAN NOTE: DO WE NEED THIS?
       printf("MFACE bonus %.2f for %s Monarch on %s\n", white_kface_bonus,
              color_to_str(WHITE), white_monarch_str);
       printf("MCEDE penalty %.2f for %s Monarch on %s\n", white_penalty,
@@ -587,9 +589,9 @@ score_t eval(position_t* p, bool verbose) {
       white_rnk = rnk_of(white_monarch); 
       white_fil = fil_of(white_monarch); 
       white_centrality = get_centrality(white_fil, white_rnk);
-      square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
       update_int(&score[WHITE][MMID], white_centrality);
       if (verbose) {
+        square_to_str(white_monarch, white_monarch_str, MAX_CHARS_IN_MOVE);
         printf("MMID bonus %d for %s Monarch on %s\n", white_centrality,
                color_to_str(WHITE), white_monarch_str);
       }
@@ -598,9 +600,9 @@ score_t eval(position_t* p, bool verbose) {
       black_rnk = rnk_of(black_monarch); 
       black_fil = fil_of(black_monarch); 
       black_centrality = get_centrality(black_fil, black_rnk);
-      square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
       update_int(&score[BLACK][MMID], black_centrality);
       if (verbose) {
+        square_to_str(black_monarch, black_monarch_str, MAX_CHARS_IN_MOVE);
         printf("MMID bonus %d for %s Monarch on %s\n", black_centrality,
                color_to_str(BLACK), black_monarch_str);
       }
@@ -641,20 +643,20 @@ score_t eval(position_t* p, bool verbose) {
     // Pawn Distance to MONarch heuristic: sum of harmonic distance of
     // player's pieces to their monarch
     if (current_monarch_alive) {
-      float prox_bonus = h_dist(sq, current_monarch); 
-      update_float(&score[c][PDMON], prox_bonus); 
+      float prox_bonus_current_monarch = h_dist(sq, current_monarch); 
+      update_float(&score[c][PDMON], prox_bonus_current_monarch); 
       if (verbose) {
-        printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
+        printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_current_monarch,
                 color_to_str(c), sq_str);
       }
     }
     // Pawn Distance to OPPonent heuristic: sum of harmonic distance of
     // player's pieces to opp monarch
     if (opposite_monarch_alive) { 
-      float prox_bonus = h_dist(sq, opposite_monarch); 
-      update_float(&score[c][PDOPP], prox_bonus);
+      float prox_bonus_opposite_monarch = h_dist(sq, opposite_monarch); 
+      update_float(&score[c][PDOPP], prox_bonus_opposite_monarch);
       if (verbose) {
-        printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus,
+        printf("PDMON bonus %.2f for %s Pawn on %s\n", prox_bonus_opposite_monarch,
                 color_to_str(c), sq_str);
       }
     }
@@ -763,10 +765,8 @@ score_t eval(position_t* p, bool verbose) {
 
   score_t final_score = tot / EV_SCORE_RATIO;
 
-  // // FOR TESTING ONLY!
-  score_t old_score = old_eval(p, false);
-
-  tbassert(final_score == old_score, "Should be equal\n");
+  // FOR TESTING ONLY!
+  tbassert(final_score == old_eval(p, false), "Should be equal\n");
 
   return final_score;
 }
