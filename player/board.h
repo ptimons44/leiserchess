@@ -67,6 +67,9 @@ typedef struct {
 
   // pawns only
   uint64_t pieces;
+
+  // pieces transposed
+  uint64_t pieces_transpose;
   
   // shared
   // north for pawn

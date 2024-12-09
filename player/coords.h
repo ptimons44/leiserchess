@@ -56,6 +56,8 @@ typedef enum { NO_ROT, RIGHT, UTURN, LEFT } rot_t;
 __attribute__((always_inline)) square_t square_of(coord_t fil, coord_t rnk);
 __attribute__((always_inline)) coord_t fil_of(square_t sq);
 __attribute__((always_inline)) coord_t rnk_of(square_t sq);
+__attribute__((always_inline)) square_t square_transpose(square_t sq);
+__attribute__((always_inline)) uint8_t val_transpose(uint8_t val);
 __attribute__((always_inline)) bool square_eq(square_t a, square_t b);
 
 __attribute__((always_inline)) int square_to_str(square_t sq, char* buf, size_t bufsize);

@@ -26,6 +26,20 @@ __attribute__((always_inline)) coord_t rnk_of(square_t sq) {
   return rnk;
 }
 
+// TODO: Make this another table lookup?
+__attribute__((always_inline)) square_t square_transpose(square_t sq){
+  return square_of(rnk_of(sq), fil_of(sq));
+}
+
+__attribute__((always_inline)) uint8_t val_transpose(uint8_t val){
+  // Compute fil, rnk
+  uint8_t fil = val % 8;
+  uint8_t rnk =  7 - (val / 8);
+  
+  // Swap and return new val
+  return ((8 * (7 - fil)) + rnk);
+}
+
 __attribute__((always_inline)) bool square_eq(square_t a, square_t b) {
   return a.val == b.val && a.is_invalid == b.is_invalid;
 }

@@ -139,8 +139,10 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
   board->zob_key = toggle_piece(board->zob_key, sq, piece);
 
   uint64_t mask = PIECE_MASK(sq);
+  uint64_t transpose_mask = PIECE_MASK(square_transpose(sq));
   if (piece.typ == PAWN) {
     board->pieces |= mask;
+    board->pieces_transpose |= transpose_mask;
     board->v ^= ((mask & board->v) ^ (((uint64_t) piece.pawn_ori.file_component.is_north) << OFFSET(sq)));
     board->u ^= ((mask & board->u) ^ (((uint64_t) piece.pawn_ori.rank_component.is_east) << OFFSET(sq)));
   }
@@ -183,6 +185,7 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
     // empty if piece is pawn
     uint64_t mask = ~PIECE_MASK(sq);
     board->pieces &= mask;
+    board->pieces_transpose &= ~transpose_mask;
 
     // TODO: check if monarchs need to be emptied here, or if a different function can be 
     // responsible for monarch invalidation
@@ -299,21 +302,46 @@ __attribute__((always_inline)) void step_laser(const board_t* board, laser_t* la
 __attribute__((always_inline)) void multi_step_laser(const board_t* board, laser_t* laser) {
     if (laser->is_hit || square_eq(laser->sq, INVALID_SQUARE)) return;
     #ifdef DEBUG
+      // Compute sanity checks
       square_t og = laser->sq;
+      uint64_t t_board = transpose_board(board->pieces);
     #endif
 
+    tbassert(board->pieces_transpose == t_board, "Board transpose is inaccurate. Curr: [%lx] Correct: [%lx]\n", board->pieces_transpose, t_board);
+    
     // Adding in monarchs so they can be hit
     uint64_t pieces_and_monarchs = board->pieces;
-    pieces_and_monarchs |= 1ULL << (63 - board->monarchs[WHITE]);
-    pieces_and_monarchs |= 1ULL << (63 - board->monarchs[BLACK]);
+    uint8_t white_monarch_pos = board->monarchs[WHITE] & MONARCH_POSITION_MASK;
+    uint8_t black_monarch_pos = board->monarchs[BLACK] & MONARCH_POSITION_MASK;
+
+    // Transpose the board/monarch positions if vertical
+    if (laser->beam_dir.is_file_dir){
+      pieces_and_monarchs = board->pieces_transpose;
+      white_monarch_pos = val_transpose(white_monarch_pos);
+      black_monarch_pos = val_transpose(black_monarch_pos); 
+    }
+
+    // Add in monarchs
+    pieces_and_monarchs |= 1ULL << (63 - white_monarch_pos);
+    pieces_and_monarchs |= 1ULL << (63 - black_monarch_pos);
+
+    #ifdef DEBUG
+      if (laser->beam_dir.is_file_dir){
+        // Sanity check that the monarchs were correctly placed in the board
+        uint64_t transposed_monarchs = transpose_board((board->pieces) | 
+          (1ULL << (63 - (board->monarchs[WHITE] & MONARCH_POSITION_MASK))) | 
+          (1ULL << (63 - (board->monarchs[BLACK] & MONARCH_POSITION_MASK))));
+
+        tbassert(pieces_and_monarchs == transposed_monarchs, 
+        "Monarchs incorrectly added to transposed board. Got [%16lx], expected [%16lx]", 
+        pieces_and_monarchs, transposed_monarchs);
+      }
+    #endif
 
     // Interpret as a laser firing down a row. laser_start is the index in the row that the laser is firing from
     // row_ind is the index of the entire row
     uint8_t laser_start = laser->beam_dir.is_file_dir ? rnk_of(laser->sq) : fil_of(laser->sq);
     uint8_t row_ind = laser->beam_dir.is_file_dir ? fil_of(laser->sq) : rnk_of(laser->sq);
-
-    // TODO: Keep track of transposition of table somewhere and grab O(1)
-    if (laser->beam_dir.is_file_dir) pieces_and_monarchs = transpose_board(pieces_and_monarchs);
 
     // Get the row of the laser
     uint8_t row = ((uint8_t*)&pieces_and_monarchs)[row_ind];
@@ -321,7 +349,7 @@ __attribute__((always_inline)) void multi_step_laser(const board_t* board, laser
     // Computed both directions - N/E | S/W
     uint8_t hit_idx = STEP_LASER_TABLE[row][laser_start];
     
-    // // Select between first bits and last bits of hit_idx (for post table update)
+    // Select between first bits and last bits of hit_idx
     hit_idx = laser->beam_dir.file_dir.is_north ? hit_idx >> 4 : hit_idx & 15;
 
     // If top bit is 1 then it's invalid
