@@ -535,8 +535,8 @@ score_t old_eval(position_t* p, bool verbose) {
     }
   }
   // LASER_COVERAGE heuristic
-  update_float(&score[WHITE][LCOVERAGE], old_laser_coverage(p, WHITE));
-  update_float(&score[BLACK][LCOVERAGE], old_laser_coverage(p, BLACK));
+  // update_float(&score[WHITE][LCOVERAGE], old_laser_coverage(p, WHITE));
+  // update_float(&score[BLACK][LCOVERAGE], old_laser_coverage(p, BLACK));
 
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
@@ -787,8 +787,8 @@ score_t eval(position_t* p, bool verbose) {
   }
 
   // LASER_COVERAGE heuristic
-  update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
-  update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
+  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
 
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
