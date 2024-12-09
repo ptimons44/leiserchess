@@ -398,6 +398,32 @@ __attribute__((always_inline)) int old_get_centrality(coord_t fil, coord_t rnk) 
   return centrality;
 }
 
+// PBOX hueristic calculation. Updates the score based on the pbox
+__attribute__((always_inline)) void pbox(ev_score_t score[2][NUM_HEURISTICS], uint64_t pieces, coord_t white_monarch_rnk, coord_t white_monarch_fil,
+         coord_t black_monarch_rnk, coord_t black_monarch_fil) {
+
+  int hi_rnk = (white_monarch_rnk > black_monarch_rnk) ? white_monarch_rnk : black_monarch_rnk;
+  int lo_rnk = (white_monarch_rnk < black_monarch_rnk) ? white_monarch_rnk : black_monarch_rnk;
+  int hi_fil = (white_monarch_fil > black_monarch_fil) ? white_monarch_fil : black_monarch_fil;
+  int lo_fil = (white_monarch_fil < black_monarch_fil) ? white_monarch_fil : black_monarch_fil;
+
+  uint64_t row_mask = ((1<<(hi_fil - lo_fil + 1)) - 1) << (7-hi_fil);
+
+  uint64_t pbox_mask = 0;
+  for (int rnk_i = lo_rnk; rnk_i <= hi_rnk; rnk_i++) {
+    pbox_mask |= row_mask << (rnk_i * 8);
+  }
+
+  uint64_t pbox_masked_pawns = pieces & pbox_mask;
+  uint64_t white_pbox_masked_pawns = pbox_masked_pawns & WHITE_MASK;
+  uint64_t black_pbox_masked_pawns = pbox_masked_pawns & BLACK_MASK;
+
+  update_int(&score[WHITE][PBOX], __builtin_popcountll(white_pbox_masked_pawns));
+  update_int(&score[BLACK][PBOX], __builtin_popcountll(black_pbox_masked_pawns));
+
+  return;
+}
+
 __attribute__((always_inline)) int get_centrality(coord_t fil, coord_t rnk) {
   const int centraility[] = {0, 1, 2, 3, 3, 2, 1, 0};
   return centraility[fil] + centraility[rnk];
@@ -687,6 +713,9 @@ score_t eval(position_t* p, bool verbose) {
   update_int(&score[WHITE][PMAT], __builtin_popcountll(white_pawns));
   update_int(&score[BLACK][PMAT], __builtin_popcountll(black_pawns));
 
+  // PBOX heuristic: number of pawns in bounding box containing both
+  // monarchs
+  pbox(score, current_pawns, white_rnk, white_fil, black_rnk, black_fil);
 
   while (current_pawns) {
     // Get lsb
@@ -770,25 +799,25 @@ score_t eval(position_t* p, bool verbose) {
       update_int(&score[c][PISO], -1);
     }
 
-    // PBOX heuristic: number of pawns in bounding box containing both
-    // monarchs
+    // // PBOX heuristic: number of pawns in bounding box containing both
+    // // monarchs
 
-    coord_t sq_rnk = rnk;
-    coord_t sq_fil = fil;
-    coord_t current_monarch_rnk = (c == WHITE) ? white_rnk : black_rnk;
-    coord_t current_monarch_fil = (c == WHITE) ? white_fil : black_fil;
-    coord_t opposite_monarch_rnk = (c == WHITE) ? black_rnk : white_rnk;
-    coord_t opposite_monarch_fil = (c == WHITE) ? black_fil : white_fil;
-    if ((sq_rnk <= current_monarch_rnk ||
-          sq_rnk <= opposite_monarch_rnk) &&
-        (sq_rnk >= current_monarch_rnk ||
-          sq_rnk >= opposite_monarch_rnk) &&
-        (sq_fil <= current_monarch_fil ||
-          sq_fil <= opposite_monarch_fil) &&
-        (sq_fil >= current_monarch_fil ||
-          sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
-      update_int(&score[c][PBOX], 1);
-    }
+    // coord_t sq_rnk = rnk;
+    // coord_t sq_fil = fil;
+    // coord_t current_monarch_rnk = (c == WHITE) ? white_rnk : black_rnk;
+    // coord_t current_monarch_fil = (c == WHITE) ? white_fil : black_fil;
+    // coord_t opposite_monarch_rnk = (c == WHITE) ? black_rnk : white_rnk;
+    // coord_t opposite_monarch_fil = (c == WHITE) ? black_fil : white_fil;
+    // if ((sq_rnk <= current_monarch_rnk ||
+    //       sq_rnk <= opposite_monarch_rnk) &&
+    //     (sq_rnk >= current_monarch_rnk ||
+    //       sq_rnk >= opposite_monarch_rnk) &&
+    //     (sq_fil <= current_monarch_fil ||
+    //       sq_fil <= opposite_monarch_fil) &&
+    //     (sq_fil >= current_monarch_fil ||
+    //       sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
+    //   update_int(&score[c][PBOX], 1);
+    // }
 
     // Remove lsb
     current_pawns ^= next_pawn;
