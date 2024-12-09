@@ -230,7 +230,7 @@ void update_victim(position_t* p, square_t sq) {
 
   // remove victim
   p->victims.removed[p->victims.count++] = piece;
-  set_piece_at(&p->board, sq, NULL_PIECE);
+  set_piece_at(&p->board, sq, (piece_t){.typ=EMPTY});
 
   check_board_zob(&p->board);
   VERBOSE_LOG_POSITION(1, "After:\n", p);
@@ -267,13 +267,13 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
     from_piece = get_pawn_piece_at(&out->board, from_sq);
   } else {
     from_piece =
-        get_monarch_piece_at(&out->board, out->board.color_to_move, from_sq);
+        get_monarch_piece_at(&out->board, (BLACK_MASK >> OFFSET(from_sq)) & 1, from_sq); // it is not safe to use out->board.color_to_move as the GT color
   }
 
   toggle_color_to_move(&out->board);
 
   if (!square_eq(to_sq, from_sq)) {  // move, not rotation
-    set_piece_at(&out->board, from_sq, NULL_PIECE);
+    set_piece_at(&out->board, from_sq, (piece_t){.typ=EMPTY});
     set_piece_at(&out->board, to_sq, from_piece);
 
     // if from_sq and to_sq are on the same row or column, it must have jumped
@@ -292,7 +292,6 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
 
   // Increment ply
   out->ply++;
-
   check_board_zob(&out->board);
   VERBOSE_LOG_POSITION(1, "After:\n", out);
 }
@@ -304,10 +303,6 @@ void execute_turn(position_t* old, position_t* out, move_t mv,
 
   // move phase 1 - moving a piece
   move_piece(old, out, mv);
-  // display(old);
-  // display(out);
-  // printf("OLD POSITION: %lx\n", old->board.pieces);
-  // printf("NEW POSITION: %lx\n", out->board.pieces);
 
   // move phase 2 - shooting the laser (s)
   square_t victim_sq = fire_laser(out, color_to_move_of(old));
