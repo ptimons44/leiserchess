@@ -680,6 +680,14 @@ score_t eval(position_t* p, bool verbose) {
   }
 
   uint64_t current_pawns = (*(&p->board)).pieces;
+  uint64_t white_pawns = current_pawns & WHITE_MASK;
+  uint64_t black_pawns = current_pawns & BLACK_MASK;
+
+  // PMAT heuristic done outside loop
+  update_int(&score[WHITE][PMAT], __builtin_popcountll(white_pawns));
+  update_int(&score[BLACK][PMAT], __builtin_popcountll(black_pawns));
+
+
   while (current_pawns) {
     // Get lsb
     uint64_t next_pawn = current_pawns & -current_pawns;
@@ -698,11 +706,11 @@ score_t eval(position_t* p, bool verbose) {
 
     int centrality = get_centrality(fil, rnk);
     // PMATerial heuristic: Bonus for each Pawn
-    update_int(&score[c][PMAT], 1);
-    if (verbose) {
-      printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
-              sq_str);
-    }
+    // update_int(&score[c][PMAT], 1);
+    // if (verbose) {
+    //   printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
+    //           sq_str);
+    // }
 
     square_t current_monarch = (c == WHITE) ? white_monarch : black_monarch;
     square_t opposite_monarch = (c == WHITE) ? black_monarch : white_monarch;
