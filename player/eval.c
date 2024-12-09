@@ -11,6 +11,7 @@
 // precomputed values
 #include "h_dist_matrix.h"
 #include "manhattan_dist_matrix.h"
+#include "pbox_masks.h"
 
 #include "move_gen.h"
 #include "tbassert.h"
@@ -399,20 +400,8 @@ __attribute__((always_inline)) int old_get_centrality(coord_t fil, coord_t rnk) 
 }
 
 // PBOX hueristic calculation. Updates the score based on the pbox
-__attribute__((always_inline)) void pbox(ev_score_t score[2][NUM_HEURISTICS], uint64_t pieces, coord_t white_monarch_rnk, coord_t white_monarch_fil,
-         coord_t black_monarch_rnk, coord_t black_monarch_fil) {
-
-  int hi_rnk = (white_monarch_rnk > black_monarch_rnk) ? white_monarch_rnk : black_monarch_rnk;
-  int lo_rnk = (white_monarch_rnk < black_monarch_rnk) ? white_monarch_rnk : black_monarch_rnk;
-  int hi_fil = (white_monarch_fil > black_monarch_fil) ? white_monarch_fil : black_monarch_fil;
-  int lo_fil = (white_monarch_fil < black_monarch_fil) ? white_monarch_fil : black_monarch_fil;
-
-  uint64_t row_mask = ((1<<(hi_fil - lo_fil + 1)) - 1) << (7-hi_fil);
-
-  uint64_t pbox_mask = 0;
-  for (int rnk_i = lo_rnk; rnk_i <= hi_rnk; rnk_i++) {
-    pbox_mask |= row_mask << (rnk_i * 8);
-  }
+__attribute__((always_inline)) void pbox(ev_score_t score[2][NUM_HEURISTICS], uint64_t pieces, square_t white_monarch, square_t black_monarch) {
+  uint64_t pbox_mask = pbox_masks[white_monarch.val][black_monarch.val];
 
   uint64_t pbox_masked_pawns = pieces & pbox_mask;
   uint64_t white_pbox_masked_pawns = pbox_masked_pawns & WHITE_MASK;
@@ -715,7 +704,7 @@ score_t eval(position_t* p, bool verbose) {
 
   // PBOX heuristic: number of pawns in bounding box containing both
   // monarchs
-  pbox(score, current_pawns, white_rnk, white_fil, black_rnk, black_fil);
+  pbox(score, current_pawns, white_monarch, black_monarch);
 
   while (current_pawns) {
     // Get lsb
