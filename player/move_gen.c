@@ -262,13 +262,7 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
 
   piece_t from_piece;
 
-  // The from_sq must have a piece
-  if ((&out->board)->pieces & PIECE_MASK(from_sq)) {
-    from_piece = get_pawn_piece_at(&out->board, from_sq);
-  } else {
-    from_piece =
-        get_monarch_piece_at(&out->board, out->board.color_to_move, from_sq);
-  }
+  from_piece = get_piece_at(&out->board, from_sq);
 
   toggle_color_to_move(&out->board);
 

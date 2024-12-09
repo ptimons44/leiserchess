@@ -235,10 +235,9 @@ laser_t get_laser_origin(const board_t* board, color_t c) {
   square_t sq = get_monarch(board, c);
   piece_t piece = get_monarch_piece_at(board, c, sq);
 
-  // Assume that the monarch is alive
-  // if (piece.typ == EMPTY || piece.typ == INVALID) {
-  //   return (laser_t){.sq = INVALID_SQUARE};
-  // }
+  if (piece.typ == EMPTY || piece.typ == INVALID) {
+    return (laser_t){.sq = INVALID_SQUARE};
+  }
 
   tbassert(piece.typ == MONARCH, "ptype: %d\n", piece.typ);
   return (laser_t){.sq = sq, .beam_dir = piece.monarch_ori, .is_hit = false};
