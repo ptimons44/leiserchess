@@ -15,3 +15,4 @@
 | leiserchess_976eabd | centrality and hdist precomputation |
 | leiserchess_030c56e | changed eval logic to first check if monarchs are alive then assign min or max score if they are dead. |
 | leiserchess_7db11d4 | Added Pat's bittrick PMAT calc in eval |
+| leiserchess_35e393b | Added Pat's bittrick for the PBOX calculation in eval |
