@@ -418,6 +418,37 @@ __attribute__((always_inline)) int get_centrality(coord_t fil, coord_t rnk) {
   return centraility[fil] + centraility[rnk];
 }
 
+__attribute((always_inline)) void get_centrality_all_pieces(ev_score_t score[2][NUM_HEURISTICS], uint64_t pieces) {
+  #define CENTRALITY_MASK_LVL_1 0x7EFFFFFFFFFFFF7E
+  #define CENTRALITY_MASK_LVL_2 0x3C7EFFFFFFFF7E3C
+  #define CENTRALITY_MASK_LVL_3 0x183C7EFFFF7E3C18
+  #define CENTRALITY_MASK_LVL_4 0x00183C7E7E3C1800
+  #define CENTRALITY_MASK_LVL_5 0x0000183C3C180000
+  #define CENTRALITY_MASK_LVL_6 0x0000001818000000
+
+  uint64_t white_pawns = pieces & WHITE_MASK;
+  uint64_t black_pawns = pieces & BLACK_MASK;
+
+  int pmid_white = __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_1) 
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_2) 
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_3)
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_4)
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_5)
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_6);
+
+  int pmid_black = __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_1) 
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_2) 
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_3)
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_4)
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_5)
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_6);
+
+  update_int(&score[WHITE][PMID], pmid_white);
+  update_int(&score[BLACK][PMID], pmid_black);
+
+  return;
+}
+
 // Static evaluation.  Returns score
 score_t old_eval(position_t* p, bool verbose) {
   // seed rand_r with a value of 1, as per
@@ -694,17 +725,20 @@ score_t eval(position_t* p, bool verbose) {
             color_to_str(BLACK), black_monarch_str);
   }
 
+  // PMAT heuristic done outside loop
   uint64_t current_pawns = (*(&p->board)).pieces;
   uint64_t white_pawns = current_pawns & WHITE_MASK;
   uint64_t black_pawns = current_pawns & BLACK_MASK;
-
-  // PMAT heuristic done outside loop
   update_int(&score[WHITE][PMAT], __builtin_popcountll(white_pawns));
   update_int(&score[BLACK][PMAT], __builtin_popcountll(black_pawns));
 
   // PBOX heuristic: number of pawns in bounding box containing both
   // monarchs
   pbox(score, current_pawns, white_monarch, black_monarch);
+
+  // PMID heuristic: Pawns should try to be close to the center of
+  // the board to maximize usefulness
+  get_centrality_all_pieces(score, current_pawns);
 
   while (current_pawns) {
     // Get lsb
@@ -713,8 +747,8 @@ score_t eval(position_t* p, bool verbose) {
 
     // calculate needed info about pawn
     square_t sq = (square_t){.val=position}; 
-    coord_t fil = fil_of(sq);
-    coord_t rnk = rnk_of(sq);
+    // coord_t fil = fil_of(sq);
+    // coord_t rnk = rnk_of(sq);
 
     color_t c = is_color(sq, WHITE) ? WHITE : BLACK;
         
@@ -722,7 +756,6 @@ score_t eval(position_t* p, bool verbose) {
       square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
     }
 
-    int centrality = get_centrality(fil, rnk);
     // PMATerial heuristic: Bonus for each Pawn
     // update_int(&score[c][PMAT], 1);
     // if (verbose) {
@@ -754,11 +787,12 @@ score_t eval(position_t* p, bool verbose) {
 
     // PMID heuristic: Pawns should try to be close to the center of
     // the board to maximize usefulness
-    update_float(&score[c][PMID], centrality);
-    if (verbose) {
-      printf("PMID bonus %d for %s Pawn on %s\n", centrality,
-              color_to_str(c), sq_str);
-    }
+    // int centrality = get_centrality(fil, rnk);
+    // update_float(&score[c][PMID], centrality);
+    // if (verbose) {
+    //   printf("PMID bonus %d for %s Pawn on %s\n", centrality,
+    //           color_to_str(c), sq_str);
+    // }
 
     // PBLOCK heuristic: number of potential jumps that are blocked by the
     // pawn touch rule
