@@ -5,9 +5,9 @@ adjudicate = 400
 verbose = true
 
 player = player_1
-invoke = ../bin/leiserchess
+invoke = ../bin/leiserchess_7db11d4
 fis = 20 1
 
 player = player_2
-invoke = ../bin/leiserchess_976eabd
+invoke = ../bin/leiserchess_030c56e
 fis = 20 1
