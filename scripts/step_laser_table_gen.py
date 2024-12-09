@@ -50,7 +50,7 @@ def generate_step_laser_table():
     form hit_idx_going_west << 4 | hit_index_going_east.
     """
 
-    f = open("step_laser_table.h", "w")
+    f = open("../player/step_laser_table.h", "w")
     table_txt: str = "static const uint8_t STEP_LASER_TABLE[256][8] = {"
 
     # Perform loop
