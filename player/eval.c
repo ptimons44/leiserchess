@@ -8,7 +8,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// precomputed values
 #include "h_dist_matrix.h"
+#include "manhattan_dist_matrix.h"
+#include "pbox_masks.h"
 
 #include "move_gen.h"
 #include "tbassert.h"
@@ -312,9 +315,54 @@ __attribute__((always_inline)) int old_get_centrality(coord_t fil, coord_t rnk) 
   return centrality;
 }
 
+// PBOX hueristic calculation. Updates the score based on the pbox
+__attribute__((always_inline)) void pbox(ev_score_t score[2][NUM_HEURISTICS], uint64_t pieces, square_t white_monarch, square_t black_monarch) {
+  uint64_t pbox_mask = pbox_masks[white_monarch.val][black_monarch.val];
+
+  uint64_t pbox_masked_pawns = pieces & pbox_mask;
+  uint64_t white_pbox_masked_pawns = pbox_masked_pawns & WHITE_MASK;
+  uint64_t black_pbox_masked_pawns = pbox_masked_pawns & BLACK_MASK;
+
+  update_int(&score[WHITE][PBOX], __builtin_popcountll(white_pbox_masked_pawns));
+  update_int(&score[BLACK][PBOX], __builtin_popcountll(black_pbox_masked_pawns));
+
+  return;
+}
+
 __attribute__((always_inline)) int get_centrality(coord_t fil, coord_t rnk) {
   const int centraility[] = {0, 1, 2, 3, 3, 2, 1, 0};
   return centraility[fil] + centraility[rnk];
+}
+
+__attribute((always_inline)) void get_centrality_all_pieces(ev_score_t score[2][NUM_HEURISTICS], uint64_t pieces) {
+  #define CENTRALITY_MASK_LVL_1 0x7EFFFFFFFFFFFF7E
+  #define CENTRALITY_MASK_LVL_2 0x3C7EFFFFFFFF7E3C
+  #define CENTRALITY_MASK_LVL_3 0x183C7EFFFF7E3C18
+  #define CENTRALITY_MASK_LVL_4 0x00183C7E7E3C1800
+  #define CENTRALITY_MASK_LVL_5 0x0000183C3C180000
+  #define CENTRALITY_MASK_LVL_6 0x0000001818000000
+
+  uint64_t white_pawns = pieces & WHITE_MASK;
+  uint64_t black_pawns = pieces & BLACK_MASK;
+
+  int pmid_white = __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_1) 
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_2) 
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_3)
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_4)
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_5)
+    + __builtin_popcountll(white_pawns & CENTRALITY_MASK_LVL_6);
+
+  int pmid_black = __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_1) 
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_2) 
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_3)
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_4)
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_5)
+    + __builtin_popcountll(black_pawns & CENTRALITY_MASK_LVL_6);
+
+  update_int(&score[WHITE][PMID], pmid_white);
+  update_int(&score[BLACK][PMID], pmid_black);
+
+  return;
 }
 
 // Static evaluation.  Returns score
@@ -449,8 +497,8 @@ score_t old_eval(position_t* p, bool verbose) {
     }
   }
   // LASER_COVERAGE heuristic
-  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
-  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
+  update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,
                                  PMID_weight,  MMID_weight,  PBLOCK_weight,
@@ -592,7 +640,21 @@ score_t eval(position_t* p, bool verbose) {
             color_to_str(BLACK), black_monarch_str);
   }
 
+  // PMAT heuristic done outside loop
   uint64_t current_pawns = (*(&p->board)).pieces;
+  uint64_t white_pawns = current_pawns & WHITE_MASK;
+  uint64_t black_pawns = current_pawns & BLACK_MASK;
+  update_int(&score[WHITE][PMAT], __builtin_popcountll(white_pawns));
+  update_int(&score[BLACK][PMAT], __builtin_popcountll(black_pawns));
+
+  // PBOX heuristic: number of pawns in bounding box containing both
+  // monarchs
+  pbox(score, current_pawns, white_monarch, black_monarch);
+
+  // PMID heuristic: Pawns should try to be close to the center of
+  // the board to maximize usefulness
+  get_centrality_all_pieces(score, current_pawns);
+
   while (current_pawns) {
     // Get lsb
     uint64_t next_pawn = current_pawns & -current_pawns;
@@ -600,8 +662,8 @@ score_t eval(position_t* p, bool verbose) {
 
     // calculate needed info about pawn
     square_t sq = (square_t){.val=position}; 
-    coord_t fil = fil_of(sq);
-    coord_t rnk = rnk_of(sq);
+    // coord_t fil = fil_of(sq);
+    // coord_t rnk = rnk_of(sq);
 
     color_t c = is_color(sq, WHITE) ? WHITE : BLACK;
         
@@ -609,13 +671,12 @@ score_t eval(position_t* p, bool verbose) {
       square_to_str(sq, sq_str, MAX_CHARS_IN_MOVE);
     }
 
-    int centrality = get_centrality(fil, rnk);
     // PMATerial heuristic: Bonus for each Pawn
-    update_int(&score[c][PMAT], 1);
-    if (verbose) {
-      printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
-              sq_str);
-    }
+    // update_int(&score[c][PMAT], 1);
+    // if (verbose) {
+    //   printf("PMATerial bonus for %s Pawn on %s\n", color_to_str(c),
+    //           sq_str);
+    // }
 
     square_t current_monarch = (c == WHITE) ? white_monarch : black_monarch;
     square_t opposite_monarch = (c == WHITE) ? black_monarch : white_monarch;
@@ -641,11 +702,12 @@ score_t eval(position_t* p, bool verbose) {
 
     // PMID heuristic: Pawns should try to be close to the center of
     // the board to maximize usefulness
-    update_float(&score[c][PMID], centrality);
-    if (verbose) {
-      printf("PMID bonus %d for %s Pawn on %s\n", centrality,
-              color_to_str(c), sq_str);
-    }
+    // int centrality = get_centrality(fil, rnk);
+    // update_float(&score[c][PMID], centrality);
+    // if (verbose) {
+    //   printf("PMID bonus %d for %s Pawn on %s\n", centrality,
+    //           color_to_str(c), sq_str);
+    // }
 
     // PBLOCK heuristic: number of potential jumps that are blocked by the
     // pawn touch rule
@@ -675,33 +737,33 @@ score_t eval(position_t* p, bool verbose) {
       update_int(&score[c][PISO], -1);
     }
 
-    // PBOX heuristic: number of pawns in bounding box containing both
-    // monarchs
+    // // PBOX heuristic: number of pawns in bounding box containing both
+    // // monarchs
 
-    coord_t sq_rnk = rnk;
-    coord_t sq_fil = fil;
-    coord_t current_monarch_rnk = (c == WHITE) ? white_rnk : black_rnk;
-    coord_t current_monarch_fil = (c == WHITE) ? white_fil : black_fil;
-    coord_t opposite_monarch_rnk = (c == WHITE) ? black_rnk : white_rnk;
-    coord_t opposite_monarch_fil = (c == WHITE) ? black_fil : white_fil;
-    if ((sq_rnk <= current_monarch_rnk ||
-          sq_rnk <= opposite_monarch_rnk) &&
-        (sq_rnk >= current_monarch_rnk ||
-          sq_rnk >= opposite_monarch_rnk) &&
-        (sq_fil <= current_monarch_fil ||
-          sq_fil <= opposite_monarch_fil) &&
-        (sq_fil >= current_monarch_fil ||
-          sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
-      update_int(&score[c][PBOX], 1);
-    }
+    // coord_t sq_rnk = rnk;
+    // coord_t sq_fil = fil;
+    // coord_t current_monarch_rnk = (c == WHITE) ? white_rnk : black_rnk;
+    // coord_t current_monarch_fil = (c == WHITE) ? white_fil : black_fil;
+    // coord_t opposite_monarch_rnk = (c == WHITE) ? black_rnk : white_rnk;
+    // coord_t opposite_monarch_fil = (c == WHITE) ? black_fil : white_fil;
+    // if ((sq_rnk <= current_monarch_rnk ||
+    //       sq_rnk <= opposite_monarch_rnk) &&
+    //     (sq_rnk >= current_monarch_rnk ||
+    //       sq_rnk >= opposite_monarch_rnk) &&
+    //     (sq_fil <= current_monarch_fil ||
+    //       sq_fil <= opposite_monarch_fil) &&
+    //     (sq_fil >= current_monarch_fil ||
+    //       sq_fil >= opposite_monarch_fil)) { // BATMAN NOTE: Can this be computed more efficiently?? Theres got to be some sort of bit mask we can do to count pieces in the range
+    //   update_int(&score[c][PBOX], 1);
+    // }
 
     // Remove lsb
     current_pawns ^= next_pawn;
   }
 
   // LASER_COVERAGE heuristic
-  // update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
-  // update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
+  update_float(&score[WHITE][LCOVERAGE], laser_coverage(p, WHITE));
+  update_float(&score[BLACK][LCOVERAGE], laser_coverage(p, BLACK));
 
   int weights[NUM_HEURISTICS] = {PMAT_weight,  PDOPP_weight, PDMON_weight,
                                  MFACE_weight, MCEDE_weight, LCOVERAGE_weight,

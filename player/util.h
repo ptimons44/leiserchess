@@ -55,7 +55,7 @@
 #define VERBOSE_LOG_ROT(level, format, rot)                           \
   WHEN_DEBUG_VERBOSE(do {                                             \
     char* rot_strings[] = ROT_STRINGS;                                \
-    tbassert((rot) < NO_ROT || (rot) >= NUM_ROT, "rot out of range"); \
+    tbassert(!((rot) < NO_ROT || (rot) >= NUM_ROT), "rot out of range"); \
     DEBUG_LOG((level), (format), rot_strings[(rot)]);                 \
   } while (0))
 #define VERBOSE_LOG_POSITION(level, header, p) \
