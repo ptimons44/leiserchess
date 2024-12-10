@@ -32,12 +32,19 @@ __attribute__((always_inline)) square_t square_transpose(square_t sq){
 }
 
 __attribute__((always_inline)) uint8_t val_transpose(uint8_t val){
+  #ifdef DEBUG
   // Compute fil, rnk
-  uint8_t fil = val % 8;
-  uint8_t rnk =  7 - (val / 8);
-  
-  // Swap and return new val
-  return ((8 * (7 - fil)) + rnk);
+    uint8_t fil = val % 8;
+    uint8_t rnk = 7 - (val / 8);
+
+    // Swap and return new val
+    tbassert(((8 * (7 - fil)) + rnk) == SQUARE_VAL_TRANSPOSE[val],
+            "Table contains wrong value for the transpose of %d. Expected %d "
+            "but got %d.\n",
+            val, ((8 * (7 - fil)) + rnk), SQUARE_VAL_TRANSPOSE[val]);
+  #endif
+
+  return SQUARE_VAL_TRANSPOSE[val];
 }
 
 __attribute__((always_inline)) bool square_eq(square_t a, square_t b) {
