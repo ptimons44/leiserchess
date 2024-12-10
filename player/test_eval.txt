@@ -1,0 +1,147 @@
+move d2U
+eval
+move b5U
+eval
+move f2e1
+eval
+move f5e6
+eval
+move a3b4
+eval
+move b7R
+eval
+move h2g1
+eval
+move e4d3
+eval
+move d0U
+eval
+move c4b3
+eval
+move c3d4
+eval
+move b5c4
+eval
+move e3L
+eval
+move b3b1
+eval
+move g1h2
+eval
+move c4d5
+eval
+move h2g1
+eval
+move b1c2
+eval
+move d4c3
+eval
+move a4b5
+eval
+move g3f4
+eval
+move g4f5
+eval
+move e3d4
+eval
+move f5U
+eval
+move f4e5
+eval
+move e6d7
+eval
+move g1f2
+eval
+move h5g4
+eval
+move d2R
+eval
+move b5L
+eval
+move d4e5
+eval
+move d7c6
+eval
+move b4L
+eval
+move d5L
+eval
+move e5d4
+eval
+move d5c4
+eval
+move d2b2
+eval
+move d3d5
+eval
+move c3U
+eval
+move c4a4
+eval
+move d0c1
+eval
+move d5c4
+eval
+move c3b4
+eval
+move c4R
+eval
+move b4c3
+eval
+move c4U
+eval
+move c1b0
+eval
+move b7R
+eval
+move b0c1
+eval
+move c4b3
+eval
+move c3d4
+eval
+move b5L
+eval
+move b2a3
+eval
+move a4a2
+eval
+move c1d0
+eval
+move a2b1
+eval
+move e1L
+eval
+move b1R
+eval
+move e1d2
+eval
+move b5c4
+eval
+move d2c1
+eval
+move b7a6
+eval
+move d0e1
+eval
+move b3c2
+eval
+move d4c5
+eval
+move a6b5
+eval
+move e1d0
+eval
+move c6c4
+eval
+move c1R
+eval
+move b5L
+eval
+move d0e1
+eval
+move b1d1
+eval
+move f2R
+eval
+move c4d5eval
