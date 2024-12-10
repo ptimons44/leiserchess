@@ -113,9 +113,22 @@ void move_history_to_str(const position_t* p, int level) {
 // c : Color of monarch shooting laser.
 square_t fire_laser(const position_t* p, color_t c) {
   laser_t laser = get_laser_origin(&p->board, c);
-  while (!square_eq(laser.sq, INVALID_SQUARE) && !laser.is_hit) {
-    step_laser(&p->board, &laser);
-  }
+  #ifdef DEBUG // run original implementation and compare
+    laser_t multi_laser = get_laser_origin(&p->board, c);
+
+    while (!square_eq(laser.sq, INVALID_SQUARE) && !laser.is_hit) {
+      step_laser(&p->board, &laser);
+      multi_step_laser(&p->board, &multi_laser);
+    }
+
+    // check if equal
+    tbassert((laser.is_hit == multi_laser.is_hit), "is hit not equal. Multi: %d, correct: %d. Multi is invalid %d, correct is invalid %d\n", square_to_index(multi_laser.sq), square_to_index(laser.sq), square_eq(INVALID_SQUARE, multi_laser.sq), square_eq(INVALID_SQUARE, laser.sq));
+    tbassert((square_eq(multi_laser.sq, laser.sq)), "Lasers were not equal. Multi: %d, correct: %d\n", square_to_index(multi_laser.sq), square_to_index(laser.sq));
+  #else  // Release mode
+    while (!square_eq(laser.sq, INVALID_SQUARE) && !laser.is_hit) {
+      multi_step_laser(&p->board, &laser);
+    }
+  #endif
   return laser.sq;
 }
 
@@ -262,14 +275,8 @@ void move_piece(position_t* old, position_t* out, move_t mv) {
 
   piece_t from_piece;
 
-  // The from_sq must have a piece
-  if ((&out->board)->pieces & PIECE_MASK(from_sq)) {
-    from_piece = get_pawn_piece_at(&out->board, from_sq);
-  } else {
-    from_piece =
-        get_monarch_piece_at(&out->board, (BLACK_MASK >> OFFSET(from_sq)) & 1, from_sq); // it is not safe to use out->board.color_to_move as the GT color
-  }
-
+  from_piece = get_piece_at(&out->board, from_sq);
+  
   toggle_color_to_move(&out->board);
 
   if (!square_eq(to_sq, from_sq)) {  // move, not rotation

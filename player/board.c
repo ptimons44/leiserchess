@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include "step_laser_table.h"
 #include "tbassert.h"
 #include "util.h"
 #include "zob.h"
@@ -124,8 +125,10 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
       toggle_piece(board->zob_key, sq, old_piece), sq, piece);  
 
   uint64_t mask = PIECE_MASK(sq);
+  uint64_t transpose_mask = PIECE_MASK(square_transpose(sq));
   if (piece.typ == PAWN) {
     board->pieces |= mask;
+    board->pieces_transpose |= transpose_mask;
     board->v ^= ((mask & board->v) ^ (((uint64_t) piece.pawn_ori.file_component.is_north) << OFFSET(sq)));
     board->u ^= ((mask & board->u) ^ (((uint64_t) piece.pawn_ori.rank_component.is_east) << OFFSET(sq)));
   }
@@ -168,6 +171,7 @@ void set_piece_at(board_t* board, square_t sq, piece_t piece) {
     // empty if piece is pawn
     uint64_t mask = ~PIECE_MASK(sq);
     board->pieces &= mask;
+    board->pieces_transpose &= ~transpose_mask;
 
     // TODO: check if monarchs need to be emptied here, or if a different function can be 
     // responsible for monarch invalidation
@@ -216,6 +220,21 @@ __attribute__((always_inline)) void rotate_piece(piece_t* p, rot_t rot) {
   }
 }
 
+uint64_t transpose_board(const uint64_t bitboard) {
+  uint64_t b = bitboard;
+  uint64_t k1 = 0xaa00aa00aa00aa00;
+  uint64_t k2 = 0xcccc0000cccc0000;
+  uint64_t k4 = 0xf0f0f0f00f0f0f0f;
+  uint64_t t;
+  t = b ^ (b << 36);
+  b ^= k4 & (t ^ (b >> 36));
+  t = k2 & (b ^ (b << 18));
+  b ^= t ^ (t >> 18);
+  t = k1 & (b ^ (b << 9));
+  b ^= t ^ (t >> 9);
+  return b;
+}
+
 laser_t get_laser_origin(const board_t* board, color_t c) {
   square_t sq = get_monarch(board, c);
   piece_t piece = get_monarch_piece_at(board, c, sq);
@@ -257,7 +276,114 @@ __attribute__((always_inline)) void step_laser(const board_t* board, laser_t* la
       break;
     case INVALID:  // Ran off edge of board
       laser->sq = INVALID_SQUARE;
-      // printf("It was invalid\n");
+      break;
+    default:  // Shouldn't happen, man!
+      tbassert(false, "Like porkchops and whipped cream.\n");
+      break;
+  }
+}
+
+__attribute__((always_inline)) void multi_step_laser(const board_t* board, laser_t* laser) {
+    if (laser->is_hit || square_eq(laser->sq, INVALID_SQUARE)) return;
+    #ifdef DEBUG
+      // Compute sanity checks
+      square_t og = laser->sq;
+      uint64_t t_board = transpose_board(board->pieces);
+    #endif
+
+    tbassert(board->pieces_transpose == t_board, "Board transpose is inaccurate. Curr: [%lx] Correct: [%lx]\n", board->pieces_transpose, t_board);
+    
+    // Adding in monarchs so they can be hit
+    uint64_t pieces_and_monarchs = board->pieces;
+    uint8_t white_monarch_pos = board->monarchs[WHITE] & MONARCH_POSITION_MASK;
+    uint8_t black_monarch_pos = board->monarchs[BLACK] & MONARCH_POSITION_MASK;
+
+    // Transpose the board/monarch positions if vertical
+    if (laser->beam_dir.is_file_dir){
+      pieces_and_monarchs = board->pieces_transpose;
+      white_monarch_pos = val_transpose(white_monarch_pos);
+      black_monarch_pos = val_transpose(black_monarch_pos); 
+    }
+
+    // Add in monarchs
+    if (get_monarch_state(board, WHITE) == ALIVE){
+      pieces_and_monarchs |= 1ULL << (63 - white_monarch_pos);
+    }
+    if (get_monarch_state(board, BLACK) == ALIVE){
+      pieces_and_monarchs |= 1ULL << (63 - black_monarch_pos);
+    }
+
+    #ifdef DEBUG
+      if (laser->beam_dir.is_file_dir){
+        // Sanity check that the monarchs were correctly placed in the board
+        uint64_t non_transposed_full_board = (board->pieces);
+        if (get_monarch_state(board, WHITE) == ALIVE){
+          non_transposed_full_board |=
+              1ULL << (63 - (board->monarchs[WHITE] & MONARCH_POSITION_MASK));
+        }
+        if (get_monarch_state(board, BLACK) == ALIVE){
+          non_transposed_full_board |=
+              1ULL << (63 - (board->monarchs[BLACK] & MONARCH_POSITION_MASK));
+        }
+        uint64_t transposed_monarchs =
+            transpose_board(non_transposed_full_board);
+
+        tbassert(pieces_and_monarchs == transposed_monarchs, 
+        "Monarchs incorrectly added to transposed board. Got [%16lx], expected [%16lx]", 
+        pieces_and_monarchs, transposed_monarchs);
+      }
+    #endif
+
+    // Interpret as a laser firing down a row. laser_start is the index in the row that the laser is firing from
+    // row_ind is the index of the entire row
+    uint8_t laser_start = laser->beam_dir.is_file_dir ? rnk_of(laser->sq) : fil_of(laser->sq);
+    uint8_t row_ind = laser->beam_dir.is_file_dir ? fil_of(laser->sq) : rnk_of(laser->sq);
+
+    // Get the row of the laser
+    uint8_t row = ((uint8_t*)&pieces_and_monarchs)[row_ind];
+
+    // Computed both directions - N/E | S/W
+    uint8_t hit_idx = STEP_LASER_TABLE[row][laser_start];
+    
+    // Select between first bits and last bits of hit_idx
+    hit_idx = laser->beam_dir.file_dir.is_north ? hit_idx >> 4 : hit_idx & 15;
+
+    // If top bit is 1 then it's invalid
+    if (hit_idx > 7){ 
+      laser->sq = INVALID_SQUARE;
+      return;
+    }
+
+    // wondering if there is a parity bithack to exploit here. hit_idx^row_ind?
+    laser->sq = laser->beam_dir.is_file_dir ? square_of(row_ind, hit_idx) : square_of(hit_idx, row_ind);
+    
+    piece_t piece = get_piece_at(board, laser->sq);
+    
+    switch (piece.typ) {
+    case EMPTY:
+      tbassert(false, "Selected an Empty square at (%d, %d). Laser Origin at (%d, %d) firing fil? %d is north? %d\n", rnk_of(laser->sq), fil_of(laser->sq), rnk_of(og), fil_of(og), laser->beam_dir.is_file_dir, laser->beam_dir.file_dir.is_north);
+      break;
+    case PAWN: {
+      cardinal_dir_t inverted_beam = rotate_cardinal(laser->beam_dir, UTURN);
+      cardinal_dir_t mirror_rank_dir =
+          cardinal_of_rank_dir(piece.pawn_ori.rank_component);
+      cardinal_dir_t mirror_file_dir =
+          cardinal_of_file_dir(piece.pawn_ori.file_component);
+      if (cardinal_dir_eq(inverted_beam, mirror_rank_dir)) {
+        laser->beam_dir = mirror_file_dir;
+      } else if (cardinal_dir_eq(inverted_beam, mirror_file_dir)) {
+        laser->beam_dir = mirror_rank_dir;
+      } else {
+        laser->is_hit = true;
+      }
+      break;
+    }
+    case MONARCH:
+      laser->is_hit = true;
+      break;
+    case INVALID:  // Ran off edge of board
+      tbassert(false, "Multistep should never set invalid here");
+      laser->sq = INVALID_SQUARE;
       break;
     default:  // Shouldn't happen, man!
       tbassert(false, "Like porkchops and whipped cream.\n");

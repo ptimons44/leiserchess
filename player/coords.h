@@ -53,9 +53,18 @@ typedef struct __attribute__((__packed__)) {
 #define NUM_ROT 4
 typedef enum { NO_ROT, RIGHT, UTURN, LEFT } rot_t;
 
+static const uint8_t SQUARE_VAL_TRANSPOSE[64] = {
+    63, 55, 47, 39, 31, 23, 15, 7, 62, 54, 46, 38, 30, 22, 14, 6,
+    61, 53, 45, 37, 29, 21, 13, 5, 60, 52, 44, 36, 28, 20, 12, 4,
+    59, 51, 43, 35, 27, 19, 11, 3, 58, 50, 42, 34, 26, 18, 10, 2,
+    57, 49, 41, 33, 25, 17, 9,  1, 56, 48, 40, 32, 24, 16, 8,  0,
+};
+
 __attribute__((always_inline)) square_t square_of(coord_t fil, coord_t rnk);
 __attribute__((always_inline)) coord_t fil_of(square_t sq);
 __attribute__((always_inline)) coord_t rnk_of(square_t sq);
+__attribute__((always_inline)) square_t square_transpose(square_t sq);
+__attribute__((always_inline)) uint8_t val_transpose(uint8_t val);
 __attribute__((always_inline)) bool square_eq(square_t a, square_t b);
 
 __attribute__((always_inline)) int square_to_str(square_t sq, char* buf, size_t bufsize);
