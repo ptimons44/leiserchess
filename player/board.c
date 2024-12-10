@@ -321,15 +321,27 @@ __attribute__((always_inline)) void multi_step_laser(const board_t* board, laser
     }
 
     // Add in monarchs
-    pieces_and_monarchs |= 1ULL << (63 - white_monarch_pos);
-    pieces_and_monarchs |= 1ULL << (63 - black_monarch_pos);
+    if (get_monarch_state(board, WHITE) == ALIVE){
+      pieces_and_monarchs |= 1ULL << (63 - white_monarch_pos);
+    }
+    if (get_monarch_state(board, BLACK) == ALIVE){
+      pieces_and_monarchs |= 1ULL << (63 - black_monarch_pos);
+    }
 
     #ifdef DEBUG
       if (laser->beam_dir.is_file_dir){
         // Sanity check that the monarchs were correctly placed in the board
-        uint64_t transposed_monarchs = transpose_board((board->pieces) | 
-          (1ULL << (63 - (board->monarchs[WHITE] & MONARCH_POSITION_MASK))) | 
-          (1ULL << (63 - (board->monarchs[BLACK] & MONARCH_POSITION_MASK))));
+        uint64_t non_transposed_full_board = (board->pieces);
+        if (get_monarch_state(board, WHITE) == ALIVE){
+          non_transposed_full_board |=
+              1ULL << (63 - (board->monarchs[WHITE] & MONARCH_POSITION_MASK));
+        }
+        if (get_monarch_state(board, BLACK) == ALIVE){
+          non_transposed_full_board |=
+              1ULL << (63 - (board->monarchs[BLACK] & MONARCH_POSITION_MASK));
+        }
+        uint64_t transposed_monarchs =
+            transpose_board(non_transposed_full_board);
 
         tbassert(pieces_and_monarchs == transposed_monarchs, 
         "Monarchs incorrectly added to transposed board. Got [%16lx], expected [%16lx]", 
